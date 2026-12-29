@@ -32,6 +32,11 @@ import {
   drawRealisticHeroTree,
 } from '../utils/realisticBackdrop'
 import { createRainParticleSystem } from '../utils/proceduralGeo'
+import {
+  createBiomeWildlife,
+  drawCanvas2DWildlife,
+  drawDetailedBird,
+} from '../utils/wildlifeBuilder'
 
 // ============================================================================
 // CUSTOM LINEAR-SPACE GRADING + VELOCITY BLUR + DITHERING PASS (Before OutputPass)
@@ -137,62 +142,6 @@ const MIST_FRAG = `
     gl_FragColor = vec4(vec3(0.42, 0.68, 0.58), m * edgeX * edgeY * u_opacity * 0.26);
   }
 `
-
-function drawDeerSilhouette(ctx, x, groundY, walkPhase, grazeMix, alpha) {
-  if (alpha <= 0.01) return
-  ctx.save()
-  ctx.translate(x, groundY)
-  ctx.globalAlpha = alpha
-  ctx.fillStyle = '#071711'
-
-  const strideA = Math.sin(walkPhase) * 8 * (1 - grazeMix)
-  const strideB = Math.sin(walkPhase + Math.PI) * 8 * (1 - grazeMix)
-  const neckDrop = grazeMix * 17
-
-  ctx.lineCap = 'round'
-  ctx.lineWidth = 3.2
-  ctx.strokeStyle = '#071711'
-  const legPairs = [
-    [-16, -24, -18 + strideA],
-    [-12, -24, -10 + strideB],
-    [13, -24, 14 + strideB],
-    [17, -24, 18 + strideA],
-  ]
-  for (const [lx, top, footX] of legPairs) {
-    ctx.beginPath()
-    ctx.moveTo(lx, top)
-    ctx.lineTo((lx + footX) * 0.5 + 1.5, -12)
-    ctx.lineTo(footX, 0)
-    ctx.stroke()
-  }
-
-  ctx.beginPath()
-  ctx.ellipse(0, -28, 22, 9.5, -0.04, 0, Math.PI * 2)
-  ctx.fill()
-
-  const headX = 27 + grazeMix * 7
-  const headY = -44 + neckDrop
-  ctx.lineWidth = 6.5
-  ctx.beginPath()
-  ctx.moveTo(15, -31)
-  ctx.quadraticCurveTo(22, -37 + neckDrop * 0.4, headX, headY)
-  ctx.stroke()
-
-  ctx.beginPath()
-  ctx.ellipse(headX + 5, headY + 1, 8.5, 4.5, grazeMix * 0.5, 0, Math.PI * 2)
-  ctx.fill()
-
-  ctx.lineWidth = 1.6
-  ctx.beginPath()
-  ctx.moveTo(headX + 1, headY - 3)
-  ctx.lineTo(headX - 3, headY - 14)
-  ctx.moveTo(headX - 1, headY - 8)
-  ctx.lineTo(headX + 4, headY - 12)
-  ctx.moveTo(headX - 3, headY - 11)
-  ctx.lineTo(headX - 7, headY - 16)
-  ctx.stroke()
-  ctx.restore()
-}
 
 export function NatureWorldCanvas({
   scrollProgressRef,
@@ -320,6 +269,7 @@ export function NatureWorldCanvas({
     let forestSetup = null
     let grassSetup = null
     let oceanSetup = null
+    let wildlifeSetup = null
     let rainSystem = null
     const mistMaterials = []
 
@@ -478,6 +428,7 @@ export function NatureWorldCanvas({
         forestSetup = buildEZNatureForest(scene, worldAssets, csm, sunDirUniform, fxHighInit, disposables)
         grassSetup = createLODInstancedMeadow(scene, sunDirUniform, sharedWindUniforms, disposables)
         oceanSetup = createCoastalRadialOcean(scene, worldAssets, fxHighInit, disposables)
+        wildlifeSetup = createBiomeWildlife(scene, renderer, disposables)
         rainSystem = createRainParticleSystem(scene, 1400, disposables)
 
         // Biome 2 Mist planes (sunk smoothly below terrain so there is zero horizontal seam)
@@ -611,7 +562,6 @@ export function NatureWorldCanvas({
     syncSizes()
     window.addEventListener('resize', syncSizes, { passive: true })
 
-    let deerX = viewW * 0.24
     let lastFrameMs = performance.now()
     let windClock = 0
     let lastDprMode = qualityRef.current
@@ -862,6 +812,10 @@ export function NatureWorldCanvas({
             .lerp(rainNocturne, smoothstep(0.22, 0.44, scroll))
         }
 
+        if (wildlifeSetup) {
+          wildlifeSetup.update(t, weights, fogExp)
+        }
+
         mistMaterials.forEach((mm) => {
           mm.uniforms.u_time.value = t
           mm.uniforms.u_opacity.value = forestWeight
@@ -912,6 +866,7 @@ export function NatureWorldCanvas({
             drawRealisticHeroTree(ctx2d, ht, assets.foliageStamps, assets.barkPattern, viewW, viewH, t, meadowWeight, parting)
           )
         }
+        drawCanvas2DWildlife(ctx2d, viewW, viewH, t, meadowWeight, forestWeight)
       }
 
       // 1. Curl-Noise Wind-Gust Ribbons (zero per-frame gradient allocations)
@@ -1025,31 +980,18 @@ export function NatureWorldCanvas({
         }
       }
 
-      // 3. Boids Flocking Birds across Biomes
+      // 3. High-Definition Shaded Boids Birds across Biomes
       const activeBirdFlock = fxHigh ? boidsFlock : boidsFlock.slice(0, 9)
       stepBoidsFlock(activeBirdFlock, t, viewW, viewH, velMag)
-      const birdAlpha = Math.max(forestWeight, meadowWeight * 0.55, oceanWeight * 0.75)
+      const birdAlpha = Math.max(forestWeight, meadowWeight * 0.72, oceanWeight * 0.78)
       if (birdAlpha > 0.02) {
+        const isDayBirds = meadowWeight > 0.5
         for (let i = 0; i < activeBirdFlock.length; i += 1) {
-          const b = activeBirdFlock[i]
-          const flap = Math.sin(t * b.flapFreq + b.phase) * (b.span * 0.65)
-          ctx2d.save()
-          ctx2d.strokeStyle =
-            meadowWeight > 0.5
-              ? `rgba(18, 42, 28, ${0.72 * birdAlpha})`
-              : `rgba(242, 239, 233, ${0.76 * birdAlpha})`
-          ctx2d.lineWidth = 1.85
-          ctx2d.lineCap = 'round'
-          ctx2d.beginPath()
-          ctx2d.moveTo(b.x - b.span, b.y - flap)
-          ctx2d.quadraticCurveTo(b.x - b.span * 0.45, b.y - flap * 0.6 - 3, b.x, b.y)
-          ctx2d.quadraticCurveTo(b.x + b.span * 0.45, b.y - flap * 0.6 - 3, b.x + b.span, b.y - flap)
-          ctx2d.stroke()
-          ctx2d.restore()
+          drawDetailedBird(ctx2d, activeBirdFlock[i], t, isDayBirds, birdAlpha)
         }
       }
 
-      // 4. Biome 2 Glowing Fireflies + Deer Silhouette
+      // 4. Biome 2 Glowing Fireflies
       if (forestWeight > 0.03) {
         const activeFireflies = fxHigh ? fireflies.length : 22
         for (let i = 0; i < activeFireflies; i += 1) {
@@ -1072,15 +1014,6 @@ export function NatureWorldCanvas({
             ctx2d.fill()
           }
         }
-
-        const grazeCycle = Math.sin(t * 0.34)
-        const isGrazing = grazeCycle > 0.25
-        const grazeMix = smoothstep(0.25, 0.75, grazeCycle)
-        if (!isGrazing) {
-          deerX += 0.4
-          if (deerX > viewW * 0.78) deerX = viewW * 0.22
-        }
-        drawDeerSilhouette(ctx2d, deerX, viewH * 0.87, t * 3.2, grazeMix, forestWeight * 0.82)
       }
 
       // 5. Foreground Specular Rain Streaks & Splash Ripples
