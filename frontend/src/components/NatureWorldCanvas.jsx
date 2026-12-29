@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { CSM } from 'three/addons/csm/CSM.js'
 import { N8AOPass } from 'n8ao'
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
@@ -174,6 +175,7 @@ export function NatureWorldCanvas({
     let renderer = null
     let composer = null
     let n8aoPass = null
+    let oceanRenderPass = null
     let bloomPass = null
     let fxaaPass = null
     let postPass = null
@@ -471,6 +473,10 @@ export function NatureWorldCanvas({
         n8aoPass.configuration.denoiseIterations = 1
         composer.addPass(n8aoPass)
 
+        oceanRenderPass = new RenderPass(scene, camera)
+        oceanRenderPass.enabled = false
+        composer.addPass(oceanRenderPass)
+
         bloomPass = new UnrealBloomPass(
           new THREE.Vector2(Math.max(64, Math.floor(viewW * 0.25)), Math.max(64, Math.floor(viewH * 0.25))),
           0.26,
@@ -545,6 +551,9 @@ export function NatureWorldCanvas({
       }
       if (n8aoPass) {
         n8aoPass.enabled = fxHigh
+      }
+      if (oceanRenderPass) {
+        oceanRenderPass.enabled = false
       }
 
       if (renderer && camera && !contextLost) {
@@ -821,10 +830,10 @@ export function NatureWorldCanvas({
           mm.uniforms.u_opacity.value = forestWeight
         })
 
-        if (n8aoPass && fxHigh) {
+        if (n8aoPass && oceanRenderPass && fxHigh) {
           const isOceanSolo = oceanWeight > 0.72
-          n8aoPass.configuration.aoSamples = isOceanSolo ? 2 : 4
-          n8aoPass.configuration.denoiseSamples = isOceanSolo ? 2 : 3
+          n8aoPass.enabled = !isOceanSolo
+          oceanRenderPass.enabled = isOceanSolo
         }
 
         if (composer && postPass && fxHigh) {
@@ -1051,6 +1060,7 @@ export function NatureWorldCanvas({
         csm.dispose()
       }
       if (n8aoPass) n8aoPass.dispose()
+      if (oceanRenderPass?.dispose) oceanRenderPass.dispose()
       if (fxaaPass) fxaaPass.dispose()
       if (bloomPass) bloomPass.dispose()
       if (composer) composer.dispose()

@@ -172,7 +172,7 @@ export function WarRoomStage({
 
             {hasJoinedRooms && (
               <>
-                <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[var(--kit-leaf-soft,rgba(74,222,128,0.15))] border border-[var(--kit-leaf,#4ADE80)]/45 font-mono-code text-xs text-[var(--kit-fg)]">
+                <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[rgba(12,26,20,0.88)] border border-[var(--kit-leaf,#4ADE80)]/50 font-mono-code text-xs text-[var(--kit-fg)]">
                   <Users className="w-3.5 h-3.5 text-[var(--kit-leaf,#4ADE80)]" />
                   <span>
                     {squadAssignees.length} Active in {activeProject.title.split('—')[0].trim()}
