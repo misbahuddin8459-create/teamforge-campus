@@ -265,19 +265,46 @@ export function createAlphaLeafClusterTexture(anisotropy = 4) {
 }
 
 /**
- * Generates seamless tileable wave normal map DataTexture for dual-scrolling ocean normals.
+ * Generates seamless tileable periodic FBM ocean normal map (zero directional sine grids).
  */
-export function createWaterNormalDataTexture(size = 128, freqScale = 1.0, phaseOffset = 0, anisotropy = 8) {
+export function createWaterNormalDataTexture(size = 128, freqScale = 1, phaseOffset = 0, anisotropy = 8) {
   const data = new Uint8Array(size * size * 4)
-  const twoPi = Math.PI * 2
+
+  const periodicNoise = (gx, gy, period, seed) => {
+    const x0 = Math.floor(gx)
+    const y0 = Math.floor(gy)
+    const fx = gx - x0
+    const fy = gy - y0
+    const ux = fx * fx * (3 - 2 * fx)
+    const uy = fy * fy * (3 - 2 * fy)
+    const mod = (n) => ((n % period) + period) % period
+    const h = (ix, iy) => {
+      const n = Math.sin(mod(ix) * 127.1 + mod(iy) * 311.7 + seed * 74.7) * 43758.5453123
+      return n - Math.floor(n)
+    }
+    const a = h(x0, y0)
+    const b = h(x0 + 1, y0)
+    const c = h(x0, y0 + 1)
+    const d = h(x0 + 1, y0 + 1)
+    return (a + (b - a) * ux) * (1 - uy) + (c + (d - c) * ux) * uy
+  }
+
   const hAt = (u, v) => {
-    const a = u * twoPi
-    const b = v * twoPi
+    // Rotate domain per octave using periodic torus sampling so zero grid/axis stripes occur
+    const p1 = 6 * freqScale
+    const p2 = 11 * freqScale
+    const p3 = 19 * freqScale
+    const p4 = 31 * freqScale
+    const r1x = (u * 0.8 + v * 0.6) * p1
+    const r1y = (-u * 0.6 + v * 0.8) * p1
+    const r2x = (u * 0.6 - v * 0.8) * p2
+    const r2y = (u * 0.8 + v * 0.6) * p2
     return (
-      Math.sin(a * 2 * freqScale + b * 1 * freqScale + phaseOffset) * 0.38 +
-      Math.cos(a * 3 * freqScale - b * 2 * freqScale + phaseOffset * 1.7) * 0.32 +
-      Math.sin(a * 5 * freqScale + b * 4 * freqScale) * 0.18 +
-      Math.cos(a * 7 * freqScale - b * 6 * freqScale) * 0.12
+      (periodicNoise(u * p1, v * p1, p1, 1.3 + phaseOffset) - 0.5) * 0.42 +
+      (periodicNoise(r1x, r1y, p1, 5.7 + phaseOffset) - 0.5) * 0.28 +
+      (periodicNoise(r2x, r2y, p2, 11.4 + phaseOffset) - 0.5) * 0.18 +
+      (periodicNoise(u * p3, v * p3, p3, 21.1 + phaseOffset) - 0.5) * 0.08 +
+      (periodicNoise(u * p4, v * p4, p4, 33.9 + phaseOffset) - 0.5) * 0.04
     )
   }
 
@@ -286,8 +313,8 @@ export function createWaterNormalDataTexture(size = 128, freqScale = 1.0, phaseO
     for (let x = 0; x < size; x += 1) {
       const u = x / size
       const v = y / size
-      const dx = (hAt(u - eps, v) - hAt(u + eps, v)) * 1.85
-      const dy = (hAt(u, v - eps) - hAt(u, v + eps)) * 1.85
+      const dx = (hAt(u - eps, v) - hAt(u + eps, v)) * 2.1
+      const dy = (hAt(u, v - eps) - hAt(u, v + eps)) * 2.1
       const dz = 1.0
       const len = Math.hypot(dx, dy, dz) || 1
       const idx = (y * size + x) * 4

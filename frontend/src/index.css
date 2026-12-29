@@ -66,8 +66,8 @@
     --kit-input-bg: rgba(255, 253, 247, 0.92);
     --kit-input-focus-bg: rgba(255, 254, 250, 0.98);
     --kit-inset-highlight: rgba(255, 255, 255, 0.72);
-    --hero-halo: radial-gradient(ellipse at 28% 45%, rgba(252, 248, 236, 0.86) 0%, rgba(252, 248, 236, 0.42) 48%, transparent 76%);
-    --breather-halo: radial-gradient(ellipse at 50% 50%, rgba(252, 248, 236, 0.74) 0%, rgba(252, 248, 236, 0.32) 46%, transparent 72%);
+    --hero-halo: radial-gradient(ellipse at 28% 45%, rgba(252, 248, 236, 0.80) 0%, rgba(252, 248, 236, 0.34) 48%, transparent 74%);
+    --breather-halo: radial-gradient(ellipse at 50% 48%, rgba(252, 248, 236, 0.58) 0%, rgba(252, 248, 236, 0.20) 42%, transparent 66%);
     --hero-text-shadow: 0 1px 14px rgba(255, 252, 240, 0.92), 0 0 28px rgba(255, 252, 240, 0.65);
   }
 
@@ -217,13 +217,13 @@
   transition: border-color 200ms ease, color 180ms ease;
 }
 
-/* Liquid Glass Chrome Bar (blur focused on fixed chrome & modals) */
+/* Liquid Glass Chrome Bar (instant biome sync prevents white-on-cream ghosting) */
 .kit-liquid-bar {
   background-color: var(--kit-glass-bg);
   backdrop-filter: blur(14px) saturate(135%);
   -webkit-backdrop-filter: blur(14px) saturate(135%);
   border: 1px solid var(--kit-border);
-  transition: border-color 200ms ease, background-color 220ms ease;
+  transition: border-color 200ms ease;
 }
 
 /* Touch-Optimized Organic Spring Button (Sunlight Amber / Gold-Moss) */

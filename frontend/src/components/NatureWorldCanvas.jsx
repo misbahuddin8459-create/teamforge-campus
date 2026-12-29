@@ -4,9 +4,9 @@ import { CSM } from 'three/addons/csm/CSM.js'
 import { N8AOPass } from 'n8ao'
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
-import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
+import { FXAAShader } from 'three/addons/shaders/FXAAShader.js'
 import { loadWorldAssets } from '../world/assets'
 import { getWindGust } from '../utils/windPhysics'
 import { getNormalizedBiomeWeights } from '../constants/motionConfig'
@@ -139,7 +139,7 @@ const MIST_FRAG = `
     float m = n2(p) * 0.65 + n2(p * 2.2 + 3.1) * 0.35;
     float edgeX = pow(sin(vUv.x * 3.14159265), 1.6);
     float edgeY = smoothstep(0.02, 0.48, vUv.y) * smoothstep(0.98, 0.36, vUv.y);
-    gl_FragColor = vec4(vec3(0.42, 0.68, 0.58), m * edgeX * edgeY * u_opacity * 0.26);
+    gl_FragColor = vec4(vec3(0.08, 0.18, 0.14), m * edgeX * edgeY * u_opacity * 0.22);
   }
 `
 
@@ -175,7 +175,7 @@ export function NatureWorldCanvas({
     let composer = null
     let n8aoPass = null
     let bloomPass = null
-    let smaaPass = null
+    let fxaaPass = null
     let postPass = null
     let csm = null
     let worldAssets = null
@@ -324,7 +324,7 @@ export function NatureWorldCanvas({
         osReducedMotion,
         isSoftwareRenderer: false,
         webglFailed: false,
-        engine: rawGl2 ? 'WebGL2 + N8AO + SMAA + CSM' : 'WebGL',
+        engine: rawGl2 ? 'WebGL2 + N8AO + FXAA + CSM' : 'WebGL',
       })
     }
 
@@ -365,7 +365,7 @@ export function NatureWorldCanvas({
         renderer.shadowMap.needsUpdate = true
 
         const fxHighInit = qualityRef.current === 'high'
-        const dpr = fxHighInit ? Math.min(window.devicePixelRatio || 1, 1.75) : 1.0
+        const dpr = 1.0
         renderer.setPixelRatio(dpr)
         renderer.setSize(viewW, viewH)
         renderer.domElement.style.width = '100%'
@@ -388,7 +388,7 @@ export function NatureWorldCanvas({
           isSoftwareRenderer,
           webglFailed: false,
           renderer: unmasked || rendererStr,
-          engine: isSoftwareRenderer ? 'WebGL (Software)' : rawGl2 ? 'WebGL2 + N8AO + SMAA + CSM' : 'WebGL',
+          engine: isSoftwareRenderer ? 'WebGL (Software)' : rawGl2 ? 'WebGL2 + N8AO + FXAA + CSM' : 'WebGL',
         })
         if (typeof window !== 'undefined') {
           window.__TF_PERF = {
@@ -404,13 +404,13 @@ export function NatureWorldCanvas({
         worldAssets = loadWorldAssets(renderer)
         disposables.push(worldAssets)
 
-        // Cascaded Shadow Maps (4 cascades High / 2 Lite, practical split scheme, throttled updates for 60fps)
+        // Cascaded Shadow Maps (2 tight practical cascades keep crisp near shadows at locked 60fps)
         csm = new CSM({
-          maxFar: 46,
-          cascades: fxHighInit ? 4 : 2,
+          maxFar: 38,
+          cascades: 2,
           mode: 'practical',
           parent: scene,
-          shadowMapSize: fxHighInit ? 768 : 512,
+          shadowMapSize: fxHighInit ? 1024 : 512,
           lightDirection: sunDirUniform.value.clone().negate(),
           lightIntensity: 2.35,
           camera,
@@ -454,7 +454,7 @@ export function NatureWorldCanvas({
           disposables.push(mMat)
         })
 
-        // Post-Processing Order: N8AOPass -> UnrealBloomPass -> SMAAPass -> Grading/Dither -> OutputPass
+        // Post-Processing Order: N8AOPass -> UnrealBloomPass -> FXAA -> Grading/Dither -> OutputPass
         composer = new EffectComposer(renderer)
         composer.setPixelRatio(dpr)
         composer.setSize(viewW, viewH)
@@ -473,14 +473,15 @@ export function NatureWorldCanvas({
 
         bloomPass = new UnrealBloomPass(
           new THREE.Vector2(Math.max(64, Math.floor(viewW * 0.25)), Math.max(64, Math.floor(viewH * 0.25))),
-          0.28,
+          0.26,
           0.32,
           0.90
         )
         composer.addPass(bloomPass)
 
-        smaaPass = new SMAAPass()
-        composer.addPass(smaaPass)
+        fxaaPass = new ShaderPass(FXAAShader)
+        fxaaPass.material.uniforms.resolution.value.set(1 / Math.max(1, viewW), 1 / Math.max(1, viewH))
+        composer.addPass(fxaaPass)
 
         postPass = new ShaderPass(PostColorAndBlurShader)
         composer.addPass(postPass)
@@ -517,7 +518,7 @@ export function NatureWorldCanvas({
       viewW = window.innerWidth
       viewH = window.innerHeight
       const fxHigh = qualityRef.current === 'high' && !adaptiveDowngrade
-      const dpr = fxHigh ? Math.min(window.devicePixelRatio || 1, 1.75) : 1.0
+      const dpr = 1.0
       canvas.width = Math.max(1, viewW)
       canvas.height = Math.max(1, viewH)
       canvas.style.width = `${viewW}px`
@@ -538,8 +539,9 @@ export function NatureWorldCanvas({
       if (bloomPass) {
         bloomPass.enabled = fxHigh
       }
-      if (smaaPass) {
-        smaaPass.enabled = fxHigh
+      if (fxaaPass) {
+        fxaaPass.enabled = fxHigh
+        fxaaPass.material.uniforms.resolution.value.set(1 / Math.max(1, viewW), 1 / Math.max(1, viewH))
       }
       if (n8aoPass) {
         n8aoPass.enabled = fxHigh
@@ -574,11 +576,11 @@ export function NatureWorldCanvas({
     }
 
     const lookTarget = new THREE.Vector3(0, 0.75, -8)
-    const fogColorMeadow = new THREE.Color('#DEC998')
-    const fogColorForest = new THREE.Color('#0C231D')
-    const fogColorOcean = new THREE.Color('#0B1F28')
+    const fogColorMeadow = new THREE.Color('#B4A476')
+    const fogColorForest = new THREE.Color('#04100C')
+    const fogColorOcean = new THREE.Color('#040E15')
     const sunColGolden = new THREE.Color('#FFE0A6')
-    const sunColNocturne = new THREE.Color('#6D97CC')
+    const sunColNocturne = new THREE.Color('#4A79AA')
     const sunColOcean = new THREE.Color('#E8B674')
     const hemiSkyMeadow = new THREE.Color('#8EC2E6')
     const hemiSkyNocturne = new THREE.Color('#224B4A')
@@ -704,14 +706,14 @@ export function NatureWorldCanvas({
             .copy(fogColorMeadow)
             .lerp(fogColorForest, smoothstep(0.24, 0.44, scroll))
             .lerp(fogColorOcean, oceanWeight)
-          fogExp.density = 0.0085 * meadowWeight + 0.025 * forestWeight + 0.015 * oceanWeight
+          fogExp.density = 0.0072 * meadowWeight + 0.0165 * forestWeight + 0.0115 * oceanWeight
         }
 
         csmSunColor
           .copy(sunColGolden)
           .lerp(sunColNocturne, forestWeight)
           .lerp(sunColOcean, oceanWeight)
-        const sunIntensity = 2.45 * meadowWeight + 1.55 * forestWeight + 1.95 * oceanWeight
+        const sunIntensity = 2.35 * meadowWeight + 1.15 * forestWeight + 1.85 * oceanWeight
 
         if (csm && oceanWeight < 0.9) {
           csm.lightDirection.copy(sunDirUniform.value).negate()
@@ -763,7 +765,7 @@ export function NatureWorldCanvas({
           forestSetup.updateWind(t)
 
           forestSetup.heroTrees.forEach((tr, idx) => {
-            tr.visible = showMeadowHero || forestWeight > 0.1
+            tr.visible = showMeadowHero
             if (tr.visible) {
               const g = getWindGust(idx * 220, t)
               tr.rotation.z = Math.sin(t * 0.85 + idx) * (0.01 + g.gustFactor * 0.018)
@@ -1014,11 +1016,11 @@ export function NatureWorldCanvas({
         }
       }
 
-      // 5. Foreground Specular Rain Streaks & Splash Ripples
+      // 5. Foreground Fine Drizzle Streaks & Splash Ripples
       const rain2dOpacity =
         useCanvasFallback || contextLost
-          ? meadowWeight * 0.14 + forestWeight * 0.72 + oceanWeight * 0.40
-          : forestWeight * 0.40 + oceanWeight * 0.20
+          ? meadowWeight * 0.10 + forestWeight * 0.42 + oceanWeight * 0.26
+          : forestWeight * 0.22 + oceanWeight * 0.14
       if (rain2dOpacity > 0.02) {
         const activeRain = fxHigh ? canvasRainDrops : canvasRainDrops.slice(0, 60)
         const rainTint = meadowWeight > 0.45 ? '255, 240, 198' : '168, 224, 218'
@@ -1043,7 +1045,7 @@ export function NatureWorldCanvas({
         csm.dispose()
       }
       if (n8aoPass) n8aoPass.dispose()
-      if (smaaPass) smaaPass.dispose()
+      if (fxaaPass) fxaaPass.dispose()
       if (bloomPass) bloomPass.dispose()
       if (composer) composer.dispose()
       disposables.forEach((d) => {

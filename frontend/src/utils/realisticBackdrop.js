@@ -784,12 +784,12 @@ export function drawRainOverlay2D(ctx, drops, w, h, t, intensity, velMag, windBi
     }
     if (d.x > w + 40) d.x = -30
 
-    const alpha = intensity * (0.14 + d.depth * 0.26)
+    const alpha = intensity * (0.06 + d.depth * 0.13)
     ctx.strokeStyle = `rgba(${windBiasColor}, ${alpha})`
-    ctx.lineWidth = 0.75 + d.depth * 0.7
+    ctx.lineWidth = 0.55 + d.depth * 0.42
     ctx.beginPath()
     ctx.moveTo(d.x, d.y)
-    ctx.lineTo(d.x + slant, d.y + d.len)
+    ctx.lineTo(d.x + slant * 0.68, d.y + d.len * 0.56)
     ctx.stroke()
 
     // Occasional splash ripple on lower ground/water horizon

@@ -298,14 +298,14 @@ export const RAIN_VERT = `
   void main() {
     vEndpoint = aEndpoint;
 
-    // Continuous vertical fall modulo 18 units + wind-driven horizontal slant
-    float fall = mod(u_time * (8.5 + aSpeed * 4.5) + aPhase * 18.0, 18.0);
-    float slantX = (u_wind * 2.4 + abs(u_velocity) * 2.8) * aEndpoint;
-    float driftX = mod(position.x + u_time * (1.8 * u_wind) + 18.0, 36.0) - 18.0;
+    // Continuous vertical fall modulo 18 units + subtle natural wind-driven rain angle
+    float fall = mod(u_time * (9.5 + aSpeed * 4.5) + aPhase * 18.0, 18.0);
+    float slantX = (u_wind * 0.26 + abs(u_velocity) * 0.34) * aEndpoint;
+    float driftX = mod(position.x + u_time * (1.2 * u_wind) + 18.0, 36.0) - 18.0;
 
     vec3 p = vec3(
       driftX + slantX,
-      10.5 - fall - aEndpoint * (0.48 + aSpeed * 0.32),
+      10.5 - fall - aEndpoint * (0.24 + aSpeed * 0.14),
       position.z
     );
 
@@ -322,8 +322,8 @@ export const RAIN_FRAG = `
 
   void main() {
     if (u_opacity <= 0.01) discard;
-    float streak = mix(0.2, 1.0, vEndpoint);
-    gl_FragColor = vec4(u_color, u_opacity * vAlpha * streak);
+    float streak = mix(0.12, 0.65, vEndpoint);
+    gl_FragColor = vec4(u_color, u_opacity * vAlpha * streak * 0.42);
   }
 `
 
@@ -371,7 +371,7 @@ export function createRainParticleSystem(scene, maxDrops, disposables) {
     uniforms,
     transparent: true,
     depthWrite: false,
-    blending: THREE.AdditiveBlending,
+    blending: THREE.NormalBlending,
   })
 
   const lines = new THREE.LineSegments(geo, mat)

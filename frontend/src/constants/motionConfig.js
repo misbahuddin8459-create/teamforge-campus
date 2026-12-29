@@ -11,7 +11,7 @@ export const BIOME_RANGES = {
     id: 'meadow',
     label: 'Sunlit Canopy & Rolling Lawn',
     start: 0.0,
-    end: 0.28,
+    end: 0.33,
     entryBufferVh: Math.round(100 * BAND_MULTIPLIER),
     bandVh: Math.round(380 * BAND_MULTIPLIER),
     exitBufferVh: Math.round(120 * BAND_MULTIPLIER),
@@ -19,7 +19,7 @@ export const BIOME_RANGES = {
   forest: {
     id: 'forest',
     label: 'Misty Living Forest & Wildlife',
-    start: 0.28,
+    start: 0.33,
     end: 0.69,
     entryBufferVh: Math.round(120 * BAND_MULTIPLIER),
     bandVh: Math.round(460 * BAND_MULTIPLIER),
@@ -56,8 +56,8 @@ export function getActiveBiome(progress) {
  */
 export function getNormalizedBiomeWeights(progress) {
   const s = clamp01(progress)
-  const meadow = 1 - smoothstep(0.24, 0.39, s)
-  const forest = smoothstep(0.23, 0.38, s) * (1 - smoothstep(0.62, 0.76, s))
-  const ocean = smoothstep(0.62, 0.78, s)
+  const meadow = 1 - smoothstep(0.24, 0.38, s)
+  const forest = smoothstep(0.23, 0.37, s) * (1 - smoothstep(0.56, 0.67, s))
+  const ocean = smoothstep(0.56, 0.69, s)
   return { meadow, forest, ocean }
 }

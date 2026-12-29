@@ -311,8 +311,8 @@ export function loadWorldAssets(renderer: THREE.WebGLRenderer): WorldAssets {
   const procRock = createRockSoilTextures(maxAniso)
   const procSoil = createMeadowSoilTexture(maxAniso)
   const procLeaf = createAlphaLeafClusterTexture(maxAniso)
-  const waterNormalA = createWaterNormalDataTexture(128, 1.0, 0.0, maxAniso)
-  const waterNormalB = createWaterNormalDataTexture(128, 1.8, 2.1, maxAniso)
+  const waterNormalA = createWaterNormalDataTexture(128, 1, 0.0, maxAniso)
+  const waterNormalB = createWaterNormalDataTexture(128, 2, 2.1, maxAniso)
   const cloud3D = createBaked3DFBMCloudTexture(32)
   const blueNoise = createBlueNoiseTileTexture(64)
 

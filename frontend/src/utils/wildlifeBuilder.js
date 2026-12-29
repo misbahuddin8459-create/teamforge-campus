@@ -85,16 +85,16 @@ const WILDLIFE_FRAG = `
     if (tex.a <= 0.06) discard;
 
     // Crisp coat contrast & biome color temperature harmony
-    vec3 col = pow(max(tex.rgb, vec3(0.001)), vec3(1.14)) * u_tint;
+    vec3 col = pow(max(tex.rgb, vec3(0.001)), vec3(1.18)) * u_tint;
 
     // Soft atmospheric rim glow near upper/edge contours
     float edgeHighlight = smoothstep(0.25, 0.95, vUv.y) * smoothstep(0.96, 0.45, tex.a);
     col += u_rimTint * edgeHighlight * u_rimStrength;
 
-    // Subtle exponential Three.js FogExp2 blend keeping coat details sharp
-    float effectiveFog = u_fogDensity * 0.36;
+    // Subtle exponential Three.js FogExp2 blend keeping coat details crisp
+    float effectiveFog = u_fogDensity * 0.32;
     float fogFactor = 1.0 - exp(-effectiveFog * effectiveFog * vFogDepth * vFogDepth);
-    col = mix(col, u_fogColor, clamp(fogFactor, 0.0, 0.62));
+    col = mix(col, u_fogColor, clamp(fogFactor, 0.0, 0.56));
 
     gl_FragColor = vec4(col, tex.a * u_opacity);
   }
@@ -339,7 +339,7 @@ export function createBiomeWildlife(scene, renderer, disposables) {
     { height: 2.08, facing: -1, phase: 0.5, swayScale: 1.1, breatheAmp: 0.022, renderOrder: 14 },
     disposables
   )
-  forestPanda.root.position.set(-3.75, meadowGroundHeight(-3.75, -9.85 - 4) + 0.06, -9.85)
+  forestPanda.root.position.set(-3.65, meadowGroundHeight(-3.65, -9.95 - 4) + 0.06, -9.95)
   attachGroundShadow(forestPanda, 1.28, 1.05)
   scene.add(forestPanda.root)
 
@@ -356,33 +356,33 @@ export function createBiomeWildlife(scene, renderer, disposables) {
   const forestFawn = createAnimalCard(
     textures.fawn,
     'fawn',
-    { height: 1.58, facing: -1, phase: 2.4, swayScale: 1.15, breatheAmp: 0.018, renderOrder: 13 },
+    { height: 1.56, facing: -1, phase: 2.4, swayScale: 1.15, breatheAmp: 0.018, renderOrder: 13 },
     disposables
   )
-  forestFawn.root.position.set(2.35, meadowGroundHeight(2.35, -9.55 - 4) + 0.06, -9.55)
+  forestFawn.root.position.set(2.35, meadowGroundHeight(2.35, -9.15 - 4) + 0.06, -9.15)
   attachGroundShadow(forestFawn, 0.92, 0.8)
   scene.add(forestFawn.root)
 
   const forestFox = createAnimalCard(
     textures.fox,
     'fox',
-    { height: 1.10, facing: -1, phase: 0.9, swayScale: 0.95, breatheAmp: 0.016, tailSide: 1, renderOrder: 19 },
+    { height: 1.08, facing: -1, phase: 0.9, swayScale: 0.95, breatheAmp: 0.016, tailSide: 1, renderOrder: 19 },
     disposables
   )
-  const ffZ = -7.8
-  forestFox.root.position.set(-1.95, meadowGroundHeight(-1.95, ffZ - 4) + 0.05, ffZ)
+  const ffZ = -7.35
+  forestFox.root.position.set(-2.15, meadowGroundHeight(-2.15, ffZ - 4) + 0.05, ffZ)
   attachGroundShadow(forestFox, 1.08, 0.62)
   scene.add(forestFox.root)
 
   const forestRabbit = createAnimalCard(
     textures.rabbit,
     'rabbit',
-    { height: 0.94, facing: -1, phase: 1.8, swayScale: 0.9, breatheAmp: 0.024, renderOrder: 20 },
+    { height: 0.92, facing: -1, phase: 1.8, swayScale: 0.9, breatheAmp: 0.024, renderOrder: 20 },
     disposables
   )
-  const frZ = -8.45
-  const frGy = meadowGroundHeight(-0.75, frZ - 4) + 0.06
-  forestRabbit.root.position.set(-0.75, frGy, frZ)
+  const frZ = -8.65
+  const frGy = meadowGroundHeight(-0.65, frZ - 4) + 0.06
+  forestRabbit.root.position.set(-0.65, frGy, frZ)
   forestRabbit.baseGroundY = frGy
   attachGroundShadow(forestRabbit, 0.64, 0.58, 0.02)
   scene.add(forestRabbit.root)
@@ -390,20 +390,20 @@ export function createBiomeWildlife(scene, renderer, disposables) {
   const forestSquirrel = createAnimalCard(
     textures.squirrel,
     'squirrel',
-    { height: 1.10, facing: -1, phase: 2.9, swayScale: 1.15, breatheAmp: 0.02, tailSide: -1, renderOrder: 22 },
+    { height: 1.08, facing: -1, phase: 2.9, swayScale: 1.15, breatheAmp: 0.02, tailSide: -1, renderOrder: 22 },
     disposables
   )
-  forestSquirrel.root.position.set(2.95, meadowGroundHeight(2.95, -8.35 - 4) + 0.14, -8.35)
+  forestSquirrel.root.position.set(2.95, meadowGroundHeight(2.95, -7.85 - 4) + 0.14, -7.85)
   attachGroundShadow(forestSquirrel, 0.70, 0.54, -0.05)
   scene.add(forestSquirrel.root)
 
   const meadowCards = [meadowStag, meadowFawn, meadowRabbit, meadowSquirrel, meadowFox]
   const forestCards = [forestPanda, forestStag, forestFawn, forestFox, forestRabbit, forestSquirrel]
 
-  const tintMeadow = new THREE.Color('#F3EAD8')
-  const rimMeadow = new THREE.Color('#FFE094')
-  const tintForest = new THREE.Color('#C4DFCF')
-  const rimForest = new THREE.Color('#8EE3BA')
+  const tintMeadow = new THREE.Color('#E8DEC8')
+  const rimMeadow = new THREE.Color('#E5B85A')
+  const tintForest = new THREE.Color('#95BBA8')
+  const rimForest = new THREE.Color('#42A880')
 
   const update = (t, weights, fogExp) => {
     const mVis = Math.min(1, weights.meadow * 1.18)

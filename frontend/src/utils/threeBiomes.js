@@ -189,15 +189,15 @@ const SKY_DOME_FRAG_GLSL3 = `
     float b2 = smoothstep(0.23, 0.38, u_scroll) * (1.0 - smoothstep(0.62, 0.76, u_scroll));
     float b3 = smoothstep(0.62, 0.78, u_scroll);
 
-    // Physical Rayleigh + Mie golden-hour atmosphere
-    vec3 rayleighZenith = vec3(0.14, 0.36, 0.62);
-    vec3 rayleighHorizon = vec3(0.87, 0.80, 0.64);
+    // Physical Rayleigh + Mie golden-hour atmosphere (true linear-space color calibration)
+    vec3 rayleighZenith = vec3(0.032, 0.145, 0.385);
+    vec3 rayleighHorizon = vec3(0.72, 0.55, 0.30);
     vec3 sky1 = mix(rayleighHorizon, rayleighZenith, pow(max(0.0, elev), 0.56));
 
     vec3 sunDir = normalize(vec3(0.56 + (u_mouse.x - 0.5) * 0.06, 0.38 + (u_mouse.y - 0.5) * 0.04, -0.73));
     float mu = max(dot(dir, sunDir), 0.0);
-    float mieHalo = pow(mu, 6.0) * 0.44 + pow(mu, 56.0) * 1.15;
-    sky1 += vec3(1.0, 0.86, 0.58) * mieHalo;
+    float mieHalo = pow(mu, 6.0) * 0.36 + pow(mu, 56.0) * 1.05;
+    sky1 += vec3(0.95, 0.72, 0.38) * mieHalo;
 
     // 3D FBM Volumetric Clouds raymarched with Blue-Noise Jittering (4 steps High / 3 Lite)
     if (elev > 0.02 && b1 > 0.01) {
@@ -217,7 +217,7 @@ const SKY_DOME_FRAG_GLSL3 = `
         if (dens > 0.05) {
           float sunSample = sampleVolumetricCloud(p + vec3(sunDir.x * 1.4, 0.14, sunDir.z * 1.4), t);
           float lit = exp(-sunSample * 1.9) * 0.72 + 0.28 + pow(mu, 3.0) * 0.32;
-          vec3 cCol = mix(vec3(0.44, 0.52, 0.62), vec3(0.99, 0.91, 0.77), clamp(lit, 0.0, 1.0));
+          vec3 cCol = mix(vec3(0.22, 0.28, 0.38), vec3(0.88, 0.76, 0.55), clamp(lit, 0.0, 1.0));
           float alpha = dens * 0.28 * (1.0 / float(steps)) * 4.2;
           cloudAccum += transmittance * cCol * alpha;
           transmittance *= (1.0 - alpha);
@@ -230,17 +230,17 @@ const SKY_DOME_FRAG_GLSL3 = `
       sky1 = mix(sky1, cloudAccum / max(0.001, 1.0 - transmittance), cov * 0.86);
     }
 
-    // Biome 2: Nocturne Gouache Misty Forest Canopy Sky
-    vec3 sky2 = mix(vec3(0.028, 0.082, 0.068), vec3(0.018, 0.050, 0.060), smoothstep(0.0, 0.7, max(0.0, elev)));
+    // Biome 2: Deep Nocturne Gouache Misty Forest Canopy Sky (true linear space)
+    vec3 sky2 = mix(vec3(0.008, 0.032, 0.026), vec3(0.003, 0.012, 0.020), smoothstep(0.0, 0.7, max(0.0, elev)));
     float mist2 = noise2(vec2(dir.x * 4.2 - t * 0.3, dir.y * 5.2));
-    sky2 += vec3(0.07, 0.20, 0.17) * mist2 * 0.38;
+    sky2 += vec3(0.016, 0.058, 0.048) * mist2 * 0.42;
 
-    // Biome 3: Coastal Sunset Horizon Sky (rich dusk slate + controlled golden sunset band)
-    vec3 sky3 = mix(vec3(0.048, 0.135, 0.175), vec3(0.014, 0.036, 0.068), smoothstep(0.0, 0.62, max(0.0, elev)));
+    // Biome 3: Dramatic Coastal Dusk Horizon Sky (rich deep twilight + fiery amber sunset)
+    vec3 sky3 = mix(vec3(0.016, 0.052, 0.076), vec3(0.003, 0.011, 0.028), smoothstep(0.0, 0.62, max(0.0, elev)));
     vec3 oceanSun = normalize(vec3(0.46, 0.17, -0.87));
     float oMu = max(dot(dir, oceanSun), 0.0);
-    sky3 += vec3(0.92, 0.56, 0.24) * (pow(oMu, 12.0) * 0.34 + pow(oMu, 140.0) * 1.12);
-    sky3 += vec3(0.14, 0.48, 0.48) * exp(-abs(elev) * 10.0) * 0.24;
+    sky3 += vec3(0.95, 0.48, 0.14) * (pow(oMu, 10.0) * 0.32 + pow(oMu, 120.0) * 1.15);
+    sky3 += vec3(0.032, 0.155, 0.145) * exp(-abs(elev) * 10.0) * 0.32;
 
     vec3 col = sky1 * b1 + sky2 * b2 + sky3 * b3;
     float dither = (hash(gl_FragCoord.xy + fract(u_time)) - 0.5) / 180.0;
@@ -461,21 +461,23 @@ export function createDisplacedTerrainAndCliffs(scene, assets, csm, disposables)
     geo.rotateX(-Math.PI / 2)
     const pos = geo.attributes.position
     const cols = new Float32Array(pos.count * 3)
-    const cLow = new THREE.Color(nocturne ? '#122228' : '#263826')
-    const cMid = new THREE.Color(nocturne ? '#2A434A' : '#536446')
-    const cHigh = new THREE.Color(nocturne ? '#516B6E' : '#B59B69')
+    const cLow = new THREE.Color(nocturne ? '#080E12' : '#18281A')
+    const cMid = new THREE.Color(nocturne ? '#1A2B30' : '#354A2C')
+    const cHigh = new THREE.Color(nocturne ? '#2B4229' : '#7D7448')
 
     for (let i = 0; i < pos.count; i += 1) {
       const px = pos.getX(i)
       const pz = pos.getZ(i)
       const envZ = Math.cos((pz / (depth * 0.5)) * Math.PI * 0.48)
       const envX = 0.72 + 0.28 * Math.sin(px * 0.09 + seedOffset)
-      const hVal = ridgedErosionHeight(px + seedOffset * 17, pz + seedOffset * 9, noiseScale, 5)
-      const py = Math.max(0, hVal * envZ * envX) * amp - 1.0
+      const hVal = ridgedErosionHeight(px + seedOffset * 17, pz + seedOffset * 9, noiseScale, 6)
+      const crag = nocturne ? Math.abs(simplex2D(px * 0.28 + seedOffset, pz * 0.28)) * 0.09 : 0
+      const taper = Math.pow(Math.max(0, envZ * envX), nocturne ? 1.35 : 1.0)
+      const py = Math.max(0, (hVal + crag) * taper) * amp - 1.05
       pos.setY(i, py)
 
       const alt = Math.max(0, Math.min(1, (py + 0.9) / amp))
-      tmpC.copy(cLow).lerp(cMid, Math.min(1, alt * 2.0)).lerp(cHigh, Math.max(0, (alt - 0.5) * 2.0))
+      tmpC.copy(cLow).lerp(cMid, Math.min(1, alt * 1.9)).lerp(cHigh, Math.max(0, (alt - 0.58) * 2.2))
       cols[i * 3] = tmpC.r
       cols[i * 3 + 1] = tmpC.g
       cols[i * 3 + 2] = tmpC.b
@@ -490,7 +492,7 @@ export function createDisplacedTerrainAndCliffs(scene, assets, csm, disposables)
     vertexColors: true,
     normalMap: assets.ground.normalMap || undefined,
     bumpMap: assets.ground.bumpMap || undefined,
-    bumpScale: 0.22,
+    bumpScale: 0.28,
     roughness: 0.88,
     metalness: 0.05,
     transparent: true,
@@ -504,30 +506,30 @@ export function createDisplacedTerrainAndCliffs(scene, assets, csm, disposables)
   scene.add(farRidgeMesh)
   disposables.push(ridgeGeo, ridgeMat)
 
-  const cliffGeo = buildRidgeGeo(26, 26, 48, 38, 5.6, 19.7, true, 0.056)
+  const cliffGeo = buildRidgeGeo(24, 26, 52, 42, 5.2, 19.7, true, 0.068)
   const cliffMat = new THREE.MeshStandardMaterial({
     vertexColors: true,
     normalMap: assets.ground.normalMap || undefined,
     bumpMap: assets.ground.bumpMap || undefined,
-    bumpScale: 0.3,
-    roughness: 0.82,
-    metalness: 0.10,
+    bumpScale: 0.42,
+    roughness: 0.78,
+    metalness: 0.12,
     transparent: true,
     opacity: 0.0,
   })
-  attachTriplanarShader(cliffMat, assets.meadowSoil, assets.ground.map, 0.16)
+  attachTriplanarShader(cliffMat, assets.meadowSoil, assets.ground.map, 0.24)
   applyCSMToMaterial(csm, cliffMat, 'sea-cliff')
 
   const leftCliff = new THREE.Mesh(cliffGeo, cliffMat)
-  leftCliff.position.set(-16.5, -1.7, -12.5)
-  leftCliff.rotation.y = 0.28
-  leftCliff.castShadow = true
+  leftCliff.position.set(-20.5, -1.75, -15.5)
+  leftCliff.rotation.y = 0.34
+  leftCliff.castShadow = false
   leftCliff.receiveShadow = true
 
   const rightCliff = new THREE.Mesh(cliffGeo, cliffMat)
-  rightCliff.position.set(17.5, -1.6, -14.5)
-  rightCliff.rotation.y = -0.35
-  rightCliff.castShadow = true
+  rightCliff.position.set(21.5, -1.65, -17.0)
+  rightCliff.rotation.y = -0.38
+  rightCliff.castShadow = false
   rightCliff.receiveShadow = true
 
   scene.add(leftCliff, rightCliff)
@@ -642,10 +644,10 @@ export function buildEZNatureForest(scene, assets, csm, sunDirUniform, isHigh, d
 
   // 4 Hero EZ-Tree Specimens (Oak / Ash / Aspen) framing left and right flanks of the meadow
   const heroSpecs = [
-    { preset: 'Oak Large', x: -10.6, z: 0.6, scale: 0.165, rotY: 0.45, seed: 35729, leafTint: 0x5c8c38, tag: 'hero-oak-l' },
-    { preset: 'Ash Medium', x: -14.8, z: -6.4, scale: 0.155, rotY: 1.85, seed: 41811, leafTint: 0x7aa03e, tag: 'hero-ash-l' },
-    { preset: 'Aspen Medium', x: 10.8, z: 0.2, scale: 0.168, rotY: -0.65, seed: 52917, leafTint: 0x8fb03e, tag: 'hero-aspen-r' },
-    { preset: 'Oak Medium', x: 14.9, z: -6.8, scale: 0.160, rotY: 2.35, seed: 64103, leafTint: 0x4b7d31, tag: 'hero-oak-r' },
+    { preset: 'Oak Large', x: -10.6, z: 0.6, scale: 0.165, rotY: 0.45, seed: 35729, leafTint: 0x45742c, tag: 'hero-oak-l' },
+    { preset: 'Ash Medium', x: -14.8, z: -6.4, scale: 0.155, rotY: 1.85, seed: 41811, leafTint: 0x5c8432, tag: 'hero-ash-l' },
+    { preset: 'Aspen Medium', x: 10.8, z: 0.2, scale: 0.168, rotY: -0.65, seed: 52917, leafTint: 0x628c30, tag: 'hero-aspen-r' },
+    { preset: 'Oak Medium', x: 14.9, z: -6.8, scale: 0.160, rotY: 2.35, seed: 64103, leafTint: 0x3b6826, tag: 'hero-oak-r' },
   ]
 
   const heroTrees = heroSpecs.map((spec) => {
@@ -727,7 +729,7 @@ export function buildEZNatureForest(scene, assets, csm, sunDirUniform, isHigh, d
     [-11.2, -12.6, 0.18, 0], [11.5, -13.2, 0.18, 1],
     [-9.8, -23.0, 0.19, 1], [9.6, -23.8, 0.185, 0],
   ]
-  const activeCorridorCount = isHigh ? corridorPlacements.length : 8
+  const activeCorridorCount = isHigh ? 6 : 4
   const corridorTrees = corridorPlacements.slice(0, activeCorridorCount).map(([cx, cz, cs, archIdx], idx) => {
     const arch = corridorArchetypes[archIdx]
     const group = new THREE.Group()
@@ -748,40 +750,55 @@ export function buildEZNatureForest(scene, assets, csm, sunDirUniform, isHigh, d
     return { group, arch }
   })
 
-  // Grounded mossy boulders in Biome 2 corridor
-  const boulderGeo = new THREE.DodecahedronGeometry(0.9, 1)
+  // Grounded high-res sculpted mossy boulders in Biome 2 corridor (zero low-poly facets)
+  const boulderGeo = new THREE.IcosahedronGeometry(0.95, 3)
   const bPos = boulderGeo.attributes.position
+  const bCol = new Float32Array(bPos.count * 3)
+  const rockDark = new THREE.Color('#252B28')
+  const rockMoss = new THREE.Color('#284D24')
+  const rockTmp = new THREE.Color()
   for (let i = 0; i < bPos.count; i += 1) {
     const x = bPos.getX(i)
     const y = bPos.getY(i)
     const z = bPos.getZ(i)
-    const n = ridgedErosionHeight(x * 1.9, z * 1.9 + y, 0.8, 3)
-    bPos.setXYZ(i, x * (0.75 + n * 0.5), y * 0.62, z * (0.75 + n * 0.5))
+    const n1 = ridgedErosionHeight(x * 1.4, z * 1.4 + y * 0.9, 0.85, 4)
+    const n2 = simplex2D(x * 3.1 + y, z * 3.1) * 0.14
+    const disp = 0.72 + n1 * 0.48 + n2
+    bPos.setXYZ(i, x * disp, y * 0.66 * (0.85 + n1 * 0.28), z * disp)
+
+    const mossMask = Math.max(0, Math.min(1, y * 1.4 + 0.15))
+    rockTmp.copy(rockDark).lerp(rockMoss, mossMask * 0.75)
+    bCol[i * 3] = rockTmp.r
+    bCol[i * 3 + 1] = rockTmp.g
+    bCol[i * 3 + 2] = rockTmp.b
   }
+  boulderGeo.setAttribute('color', new THREE.BufferAttribute(bCol, 3))
   boulderGeo.computeVertexNormals()
   const boulderMat = new THREE.MeshStandardMaterial({
+    vertexColors: true,
     map: assets.ground.map,
     normalMap: assets.ground.normalMap || undefined,
     bumpMap: assets.ground.bumpMap || undefined,
-    bumpScale: 0.25,
+    bumpScale: 0.34,
     roughnessMap: assets.ground.roughnessMap,
-    roughness: 0.85,
-    metalness: 0.06,
+    roughness: 0.88,
+    metalness: 0.04,
   })
+  attachTriplanarShader(boulderMat, assets.meadowSoil, assets.ground.map, 0.35)
   applyCSMToMaterial(csm, boulderMat, 'boulder')
   disposables.push(boulderGeo, boulderMat)
 
   const boulders = [
-    [-4.2, -3.5, 1.15],
-    [4.6, -4.8, 1.05],
-    [-3.5, -9.8, 1.3],
-    [3.9, -11.2, 1.2],
+    [-4.6, -3.5, 1.1],
+    [4.8, -4.8, 1.05],
+    [-5.5, -10.8, 1.15],
+    [5.4, -11.4, 1.15],
   ].map(([rx, rz, rs], idx) => {
     const rock = new THREE.Mesh(boulderGeo, boulderMat)
     rock.position.set(rx, meadowGroundHeight(rx, rz - 4) + 0.15, rz)
     rock.scale.setScalar(rs)
     rock.rotation.set(0.15 * idx, 0.8 * idx, 0.1)
-    rock.castShadow = true
+    rock.castShadow = false
     rock.receiveShadow = true
     scene.add(rock)
     return rock
@@ -865,6 +882,7 @@ const GRASS_VERT = `
 `
 
 const GRASS_FRAG = `
+  uniform float u_time;
   uniform float u_opacity;
   uniform vec3 u_sunDir;
   varying vec2 vUv;
@@ -876,27 +894,33 @@ const GRASS_FRAG = `
   void main() {
     if (u_opacity <= 0.01) discard;
 
-    float rootAO = smoothstep(0.0, 0.42, vUv.y);
-    vec3 rootCol = vec3(0.040, 0.115, 0.055);
-    vec3 midCol  = mix(vec3(0.115, 0.315, 0.135), vec3(0.215, 0.390, 0.155), vTint);
-    vec3 tipCol  = mix(vec3(0.390, 0.560, 0.195), vec3(0.675, 0.655, 0.275), vTint);
-    vec3 gustSun = vec3(0.940, 0.830, 0.440);
+    // Linear-space lush emerald & olive-gold grass shading + traveling cloud shadows
+    float rootAO = smoothstep(0.0, 0.45, vUv.y);
+    vec3 rootCol = vec3(0.008, 0.030, 0.009);
+    vec3 midCol  = mix(vec3(0.026, 0.105, 0.020), vec3(0.052, 0.138, 0.024), vTint);
+    vec3 tipCol  = mix(vec3(0.115, 0.220, 0.035), vec3(0.280, 0.250, 0.052), vTint);
+    vec3 gustSun = vec3(0.560, 0.430, 0.095);
 
     vec3 col = mix(rootCol, midCol, rootAO);
-    col = mix(col, tipCol, smoothstep(0.42, 1.0, vUv.y));
-    col = mix(col, gustSun, vGust * smoothstep(0.35, 1.0, vUv.y) * 0.50);
+    col = mix(col, tipCol, smoothstep(0.45, 1.0, vUv.y));
+    col = mix(col, gustSun, vGust * smoothstep(0.35, 1.0, vUv.y) * 0.56);
 
     if (vIsFlower > 0.5 && vUv.y > 0.72) {
-      vec3 flowerHue = mix(vec3(1.15, 1.02, 0.72), vec3(1.10, 0.86, 0.38), vTint);
+      vec3 flowerHue = mix(vec3(0.92, 0.78, 0.42), vec3(0.95, 0.58, 0.14), vTint);
       col = mix(col, flowerHue, smoothstep(0.72, 0.96, vUv.y));
     }
 
+    // Dappled traveling cloud-shadow waves across the sunlit meadow
+    float cloudWave = sin(vWorldPos.x * 0.14 - u_time * 0.16 + vWorldPos.z * 0.09);
+    float cloudShadow = 0.64 + 0.36 * smoothstep(-0.6, 0.7, cloudWave);
+    col *= cloudShadow;
+
     vec3 viewDir = normalize(cameraPosition - vWorldPos);
     float sss = pow(clamp(dot(viewDir, -normalize(u_sunDir)), 0.0, 1.0), 3.0);
-    col += vec3(0.45, 0.56, 0.16) * sss * smoothstep(0.2, 1.0, vUv.y) * 0.68;
+    col += vec3(0.18, 0.28, 0.04) * sss * smoothstep(0.2, 1.0, vUv.y) * cloudShadow * 0.72;
 
-    float depthFade = smoothstep(-26.0, -4.0, vWorldPos.z);
-    col = mix(vec3(0.84, 0.81, 0.62), col, 0.34 + 0.66 * depthFade);
+    float depthFade = smoothstep(-28.0, -9.0, vWorldPos.z);
+    col = mix(vec3(0.36, 0.34, 0.18), col, 0.42 + 0.58 * depthFade);
 
     gl_FragColor = vec4(col, u_opacity);
   }
@@ -908,7 +932,7 @@ function buildBladeGeo(segments, baseWidth, height) {
   const idx = []
   for (let i = 0; i <= segments; i += 1) {
     const v = i / segments
-    const hw = baseWidth * 0.5 * (1 - Math.pow(v, 1.35))
+    const hw = baseWidth * 0.5 * (1 - Math.pow(v, 1.25))
     pos.push(-hw, v * height, -Math.pow(v, 2) * 0.11)
     pos.push(hw, v * height, -Math.pow(v, 2) * 0.11)
     uvs.push(0, v, 1, v)
@@ -946,20 +970,20 @@ export function createLODInstancedMeadow(scene, sunDirUniform, windUniforms, dis
   disposables.push(grassMat)
 
   const tiles = []
-  // 4 foreground high-detail tiles (4,400 each = 17,600) + 4 far LOD tiles (2,000 each = 8,000) => 25,600 blades High / 8,000 Lite
+  // 4 near slender LOD tiles (3,100 each = 12,400) + 4 far LOD tiles (1,400 each = 5,600) => 18,000 slender blades High / 6,400 Lite
   const tileConfigs = [
-    { x0: -22, x1: -11, z0: -4, z1: 8, maxCount: 4400, liteCount: 1200, segments: 4 },
-    { x0: -11, x1: 0, z0: -4, z1: 8, maxCount: 4400, liteCount: 1200, segments: 4 },
-    { x0: 0, x1: 11, z0: -4, z1: 8, maxCount: 4400, liteCount: 1200, segments: 4 },
-    { x0: 11, x1: 22, z0: -4, z1: 8, maxCount: 4400, liteCount: 1200, segments: 4 },
-    { x0: -24, x1: -12, z0: -20, z1: -4, maxCount: 2000, liteCount: 800, segments: 2 },
-    { x0: -12, x1: 0, z0: -20, z1: -4, maxCount: 2000, liteCount: 800, segments: 2 },
-    { x0: 0, x1: 12, z0: -20, z1: -4, maxCount: 2000, liteCount: 800, segments: 2 },
-    { x0: 12, x1: 24, z0: -20, z1: -4, maxCount: 2000, liteCount: 800, segments: 2 },
+    { x0: -22, x1: -11, z0: -4, z1: 8, maxCount: 3100, liteCount: 1000, segments: 4 },
+    { x0: -11, x1: 0, z0: -4, z1: 8, maxCount: 3100, liteCount: 1000, segments: 4 },
+    { x0: 0, x1: 11, z0: -4, z1: 8, maxCount: 3100, liteCount: 1000, segments: 4 },
+    { x0: 11, x1: 22, z0: -4, z1: 8, maxCount: 3100, liteCount: 1000, segments: 4 },
+    { x0: -24, x1: -12, z0: -20, z1: -4, maxCount: 1400, liteCount: 600, segments: 2 },
+    { x0: -12, x1: 0, z0: -20, z1: -4, maxCount: 1400, liteCount: 600, segments: 2 },
+    { x0: 0, x1: 12, z0: -20, z1: -4, maxCount: 1400, liteCount: 600, segments: 2 },
+    { x0: 12, x1: 24, z0: -20, z1: -4, maxCount: 1400, liteCount: 600, segments: 2 },
   ]
 
-  const nearBase = buildBladeGeo(4, 0.112, 1.0)
-  const farBase = buildBladeGeo(2, 0.125, 1.05)
+  const nearBase = buildBladeGeo(4, 0.058, 0.96)
+  const farBase = buildBladeGeo(2, 0.072, 1.0)
   disposables.push(nearBase, farBase)
   const identity = new THREE.Matrix4()
 
@@ -1107,24 +1131,26 @@ const RADIAL_WATER_FRAG = `
 
   vec3 sampleCoastalSky(vec3 dir) {
     float elev = clamp(dir.y, 0.0, 1.0);
-    vec3 sky = mix(vec3(0.055, 0.145, 0.180), vec3(0.022, 0.052, 0.088), smoothstep(0.0, 0.65, elev));
+    vec3 sky = mix(vec3(0.018, 0.056, 0.080), vec3(0.004, 0.013, 0.030), smoothstep(0.0, 0.65, elev));
     vec3 sun = normalize(vec3(0.42, 0.22, -0.88));
     float mu = max(dot(dir, sun), 0.0);
-    sky += vec3(0.98, 0.70, 0.34) * (pow(mu, 7.0) * 0.55 + pow(mu, 64.0) * 1.15);
-    sky += vec3(0.14, 0.58, 0.56) * exp(-abs(elev) * 8.0) * 0.32;
+    sky += vec3(0.95, 0.48, 0.14) * (pow(mu, 7.0) * 0.42 + pow(mu, 64.0) * 1.15);
+    sky += vec3(0.035, 0.175, 0.165) * exp(-abs(elev) * 8.0) * 0.28;
     return sky;
   }
 
   void main() {
     if (u_opacity <= 0.01) discard;
 
-    // Distance-attenuated dual scrolling normal maps so distant waves stay crisp and flicker-free
+    // Distance-attenuated rotated multi-octave FBM normal maps (zero grid periodicity)
     float mipBlend = smoothstep(55.0, 8.0, vRadialDist);
-    vec2 uvA = vWorldPos.xz * 0.16 + vec2(u_time * 0.052, -u_time * 0.032);
-    vec2 uvB = vWorldPos.xz * 0.29 + vec2(-u_time * 0.042, u_time * 0.055);
+    vec2 pA = mat2(0.87, -0.49, 0.49, 0.87) * vWorldPos.xz;
+    vec2 pB = mat2(0.62, 0.78, -0.78, 0.62) * vWorldPos.xz;
+    vec2 uvA = pA * 0.11 + vec2(u_time * 0.036, -u_time * 0.022);
+    vec2 uvB = pB * 0.19 + vec2(-u_time * 0.028, u_time * 0.041);
     vec3 nA = texture2D(u_normalA, uvA).xyz * 2.0 - 1.0;
     vec3 nB = texture2D(u_normalB, uvB).xyz * 2.0 - 1.0;
-    vec3 N = normalize(vNormal + vec3((nA.x + nB.x) * 0.30 * mipBlend, 0.0, (nA.y + nB.y) * 0.30 * mipBlend));
+    vec3 N = normalize(vNormal + vec3((nA.x + nB.x) * 0.28 * mipBlend, 0.0, (nA.y + nB.y) * 0.28 * mipBlend));
 
     vec3 V = normalize(u_cameraPos - vWorldPos);
     vec3 L = normalize(vec3(0.42, 0.24, -0.88));
@@ -1135,42 +1161,42 @@ const RADIAL_WATER_FRAG = `
     float NdotL = max(dot(N, L), 0.0);
     float NdotH = max(dot(N, H), 0.0);
 
-    // Schlick Fresnel (F0 = 0.02 for seawater) + Coastal sky/HDRI reflection
+    // Schlick Fresnel (F0 = 0.02 for seawater) + deep jewel coastal sky reflection
     float F0 = 0.02;
-    float fresnel = F0 + (1.0 - F0) * pow(1.0 - NdotV, 4.4);
+    float fresnel = F0 + (1.0 - F0) * pow(1.0 - NdotV, 4.6);
     vec3 skyReflect = sampleCoastalSky(R);
 
     // Cook-Torrance GGX Sun Glitter BRDF
-    float roughness = mix(0.085, 0.24, vFold * 0.65);
+    float roughness = mix(0.075, 0.22, vFold * 0.65);
     float D = ggxNormalDist(NdotH, roughness);
     float G = smithG(NdotV, NdotL, roughness);
-    vec3 glitter = vec3(1.0, 0.78, 0.38) * ((D * G * fresnel) / max(0.04, 4.0 * NdotV * NdotL)) * 1.45;
+    vec3 glitter = vec3(0.98, 0.65, 0.24) * ((D * G * fresnel) / max(0.04, 4.0 * NdotV * NdotL)) * 1.45;
 
-    // Jerlov-inspired coastal optical color absorption (jade foreground/crest -> deep ocean slate)
-    float opticalDepth = clamp(vRadialDist * 0.045 + (1.0 - vCrest) * 0.65, 0.0, 2.2);
-    vec3 absorption = exp(-vec3(1.18, 0.42, 0.36) * opticalDepth);
-    vec3 shallowJade = vec3(0.055, 0.320, 0.285);
-    vec3 abyssSlate  = vec3(0.012, 0.058, 0.082);
-    vec3 waterBody = mix(abyssSlate, shallowJade, clamp(absorption.g * 0.75 + vCrest * 0.45, 0.0, 1.0));
-    waterBody += vec3(0.06, 0.28, 0.24) * pow(vCrest, 1.6) * max(0.0, dot(V, -L) + 0.4) * 0.55;
+    // Deep linear-space Jerlov coastal optical water (rich abyss indigo -> translucent emerald swells)
+    float opticalDepth = clamp(vRadialDist * 0.055 + (1.0 - vCrest) * 0.76, 0.0, 2.5);
+    vec3 absorption = exp(-vec3(1.28, 0.48, 0.38) * opticalDepth);
+    vec3 shallowJade = vec3(0.005, 0.044, 0.048);
+    vec3 abyssSlate  = vec3(0.001, 0.006, 0.014);
+    vec3 waterBody = mix(abyssSlate, shallowJade, clamp(absorption.g * 0.70 + vCrest * 0.38, 0.0, 1.0));
+    waterBody += vec3(0.010, 0.095, 0.078) * pow(vCrest, 2.2) * max(0.0, dot(V, -L) + 0.35) * 0.72;
 
-    vec3 col = mix(waterBody, skyReflect, clamp(fresnel * 0.88, 0.0, 0.92)) + glitter;
+    vec3 col = mix(waterBody, skyReflect, clamp(fresnel * 0.80, 0.0, 0.84)) + glitter;
 
-    // Downwind crest whitecap foam (wind-streaked dispersion) + cliff/shore surf
-    vec2 downwindUv = vec2(vWorldPos.x * 1.8 - u_time * 0.62, vWorldPos.z * 2.8);
-    float streakNoise = foamNoise(downwindUv) * 0.65 + foamNoise(downwindUv * 2.7 + 4.1) * 0.35;
-    float crestFoam = smoothstep(0.42, 0.88, vFold * 0.72 + vCrest * 0.42) * smoothstep(0.32, 0.75, streakNoise);
+    // Crisp lacy crest whitecaps + rhythmic sea-foam surf along cliff bases
+    vec2 downwindUv = vec2(vWorldPos.x * 2.1 - u_time * 0.62, vWorldPos.z * 3.1);
+    float streakNoise = foamNoise(downwindUv) * 0.65 + foamNoise(downwindUv * 2.8 + 4.1) * 0.35;
+    float crestFoam = smoothstep(0.58, 0.92, vFold * 0.75 + vCrest * 0.34) * smoothstep(0.42, 0.78, streakNoise);
 
-    float cliffDist = min(abs(vWorldPos.x + 15.5), abs(vWorldPos.x - 16.5));
-    float shoreZone = max(smoothstep(7.0, 2.2, cliffDist) * smoothstep(2.0, -8.0, vWorldPos.z), smoothstep(4.5, 9.5, vWorldPos.z));
-    float shoreFoam = shoreZone * (0.45 + 0.55 * sin(u_time * 2.2 - cliffDist * 1.4)) * (0.4 + 0.6 * streakNoise);
+    float cliffDist = min(abs(vWorldPos.x + 20.5), abs(vWorldPos.x - 21.5));
+    float shoreZone = max(smoothstep(7.4, 2.8, cliffDist) * smoothstep(2.0, -10.0, vWorldPos.z), smoothstep(6.0, 10.2, vWorldPos.z));
+    float shoreFoam = shoreZone * (0.42 + 0.58 * sin(u_time * 2.2 - cliffDist * 1.4)) * smoothstep(0.38, 0.78, streakNoise);
 
     float totalFoam = clamp(crestFoam * 0.85 + shoreFoam * 0.78, 0.0, 0.88) * smoothstep(68.0, 18.0, vRadialDist);
-    col = mix(col, vec3(0.89, 0.96, 0.94), totalFoam);
+    col = mix(col, vec3(0.72, 0.84, 0.82), totalFoam);
 
     // Horizon aerial perspective haze
-    float horizonHaze = smoothstep(26.0, 74.0, vRadialDist);
-    col = mix(col, vec3(0.075, 0.165, 0.200), horizonHaze * 0.68);
+    float horizonHaze = smoothstep(28.0, 76.0, vRadialDist);
+    col = mix(col, vec3(0.014, 0.042, 0.058), horizonHaze * 0.72);
 
     gl_FragColor = vec4(col, u_opacity);
   }
@@ -1217,7 +1243,7 @@ function buildRadialOceanGeometry(rings, segments, maxRadius = 76) {
 }
 
 export function createCoastalRadialOcean(scene, assets, isHigh, disposables) {
-  const oceanGeo = buildRadialOceanGeometry(isHigh ? 74 : 46, isHigh ? 104 : 64, 76)
+  const oceanGeo = buildRadialOceanGeometry(isHigh ? 58 : 42, isHigh ? 82 : 56, 76)
   const oceanUniforms = {
     u_time: { value: 0 },
     u_wind: { value: 0.7 },
