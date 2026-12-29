@@ -4,9 +4,9 @@ import { CSM } from 'three/addons/csm/CSM.js'
 import { N8AOPass } from 'n8ao'
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
-import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
+import { FXAAShader } from 'three/addons/shaders/FXAAShader.js'
 import { loadWorldAssets } from '../world/assets'
 import { getWindGust } from '../utils/windPhysics'
 import { getNormalizedBiomeWeights } from '../constants/motionConfig'
@@ -243,7 +243,7 @@ export function NatureWorldCanvas({
     let composer = null
     let n8aoPass = null
     let bloomPass = null
-    let smaaPass = null
+    let fxaaPass = null
     let postPass = null
     let csm = null
     let worldAssets = null
@@ -432,7 +432,7 @@ export function NatureWorldCanvas({
         renderer.shadowMap.needsUpdate = true
 
         const fxHighInit = qualityRef.current === 'high'
-        const dpr = fxHighInit ? Math.min(window.devicePixelRatio || 1, 1.25) : 1.0
+        const dpr = 1.0
         renderer.setPixelRatio(dpr)
         renderer.setSize(viewW, viewH)
         renderer.domElement.style.width = '100%'
@@ -446,31 +446,24 @@ export function NatureWorldCanvas({
         const debugExt = activeGl.getExtension('WEBGL_debug_renderer_info')
         const unmasked = debugExt ? String(activeGl.getParameter(debugExt.UNMASKED_RENDERER_WEBGL) || '') : rendererStr
         const isSoftwareRenderer = /SwiftShader|llvmpipe|Software Rasterizer/i.test(unmasked)
-        const isLowPowerGpu = isSoftwareRenderer || /Intel.*(UHD|HD Graphics)/i.test(unmasked)
-        const adaptiveDowngradeInit = isLowPowerGpu
 
+        // Do NOT auto-downgrade based on GPU string alone because Brave Shields strips/spoofs
+        // WEBGL_debug_renderer_info; keep Chrome and Brave on the exact same streamlined pipeline.
         useCanvasFallback = false
         onStatusMeta?.({
           osReducedMotion,
           isSoftwareRenderer,
           webglFailed: false,
           renderer: unmasked || rendererStr,
-          engine: isSoftwareRenderer
-            ? 'WebGL (Software Fast)'
-            : isLowPowerGpu
-              ? 'WebGL2 (iGPU 60fps)'
-              : rawGl2
-                ? 'WebGL2 + N8AO + CSM'
-                : 'WebGL',
+          engine: isSoftwareRenderer ? 'WebGL (Software)' : rawGl2 ? 'WebGL2 + N8AO + CSM' : 'WebGL',
         })
         if (typeof window !== 'undefined') {
           window.__TF_PERF = {
             renderer: unmasked || rendererStr,
             isSoftwareRenderer,
-            isLowPowerGpu,
             fps: 60,
             frameMs: 16.6,
-            adaptiveDowngrade: adaptiveDowngradeInit,
+            adaptiveDowngrade: isSoftwareRenderer,
           }
         }
 
@@ -527,7 +520,7 @@ export function NatureWorldCanvas({
           disposables.push(mMat)
         })
 
-        // Post-Processing Order: N8AOPass -> UnrealBloomPass -> SMAAPass -> Grading/Dither -> OutputPass
+        // Post-Processing Order: N8AOPass (lean) -> UnrealBloomPass -> FXAA -> Grading/Dither -> OutputPass
         composer = new EffectComposer(renderer)
         composer.setPixelRatio(dpr)
         composer.setSize(viewW, viewH)
@@ -535,23 +528,26 @@ export function NatureWorldCanvas({
         n8aoPass = new N8AOPass(scene, camera, viewW, viewH)
         n8aoPass.configuration.halfRes = true
         n8aoPass.configuration.depthAwareUpsampling = true
-        n8aoPass.configuration.aoRadius = 2.4
+        n8aoPass.configuration.aoRadius = 2.2
         n8aoPass.configuration.distanceFalloff = 1.25
-        n8aoPass.configuration.intensity = 1.65
+        n8aoPass.configuration.intensity = 1.55
         n8aoPass.setQualityMode('Performance')
+        n8aoPass.configuration.aoSamples = 6
+        n8aoPass.configuration.denoiseSamples = 4
         n8aoPass.configuration.denoiseIterations = 1
         composer.addPass(n8aoPass)
 
         bloomPass = new UnrealBloomPass(
           new THREE.Vector2(Math.floor(viewW * 0.5), Math.floor(viewH * 0.5)),
-          0.26, // restrained highlight bloom
-          0.36,
-          0.90  // strictly sun glints, ocean glitter, fireflies
+          0.24,
+          0.34,
+          0.90
         )
         composer.addPass(bloomPass)
 
-        smaaPass = new SMAAPass()
-        composer.addPass(smaaPass)
+        fxaaPass = new ShaderPass(FXAAShader)
+        fxaaPass.material.uniforms.resolution.value.set(1 / Math.max(1, viewW), 1 / Math.max(1, viewH))
+        composer.addPass(fxaaPass)
 
         postPass = new ShaderPass(PostColorAndBlurShader)
         composer.addPass(postPass)
@@ -588,8 +584,7 @@ export function NatureWorldCanvas({
       viewW = window.innerWidth
       viewH = window.innerHeight
       const fxHigh = qualityRef.current === 'high' && !adaptiveDowngrade
-      const dpr = fxHigh ? Math.min(window.devicePixelRatio || 1, 1.15) : 1.0
-      // Keep 2D overlay canvas at 1x resolution to avoid 4x compositor texture upload cost
+      const dpr = 1.0
       canvas.width = Math.max(1, viewW)
       canvas.height = Math.max(1, viewH)
       canvas.style.width = `${viewW}px`
@@ -602,7 +597,7 @@ export function NatureWorldCanvas({
         })
       }
       if (rainSystem?.geo) {
-        rainSystem.geo.setDrawRange(0, fxHigh ? 2200 : 900)
+        rainSystem.geo.setDrawRange(0, fxHigh ? 1800 : 800)
       }
       if (skySetup?.skyUniforms) {
         skySetup.skyUniforms.u_resolution.value.set(viewW, viewH)
@@ -610,12 +605,12 @@ export function NatureWorldCanvas({
       if (bloomPass) {
         bloomPass.enabled = fxHigh
       }
-      if (smaaPass) {
-        smaaPass.enabled = fxHigh
+      if (fxaaPass) {
+        fxaaPass.enabled = fxHigh
+        fxaaPass.material.uniforms.resolution.value.set(1 / Math.max(1, viewW), 1 / Math.max(1, viewH))
       }
       if (n8aoPass) {
         n8aoPass.enabled = fxHigh
-        n8aoPass.setQualityMode('Performance')
       }
 
       if (renderer && camera && !contextLost) {
@@ -680,19 +675,21 @@ export function NatureWorldCanvas({
       lastFrameMs = nowMs
       frameCounter += 1
 
-      // Fast adaptive FPS governor: if sustained frame time exceeds 21ms (< 48 FPS) for 8 frames,
-      // bypass multi-pass N8AO/Bloom/SMAA postprocessing so scrolling stays locked near 60 FPS
-      if (rawDt < 0.25) {
-        avgFrameDt = avgFrameDt * 0.80 + rawDt * 0.20
+      // Wait 120 warmup frames (~2s shader compile) before measuring sustained FPS so Brave/cold caches
+      // do not falsely trigger Auto-Scale on initial load; reset streak on tab-switch spikes
+      if (rawDt >= 0.14) {
+        slowFrameStreak = 0
+      } else if (frameCounter > 120) {
+        avgFrameDt = avgFrameDt * 0.88 + rawDt * 0.12
         if (typeof window !== 'undefined' && window.__TF_PERF) {
           window.__TF_PERF.fps = Math.round(1 / Math.max(0.004, avgFrameDt))
           window.__TF_PERF.frameMs = Number((avgFrameDt * 1000).toFixed(1))
           window.__TF_PERF.adaptiveDowngrade = adaptiveDowngrade
         }
         if (qualityRef.current === 'high' && !adaptiveDowngrade) {
-          if (avgFrameDt > 0.021) {
+          if (avgFrameDt > 0.030) {
             slowFrameStreak += 1
-            if (slowFrameStreak >= 8) {
+            if (slowFrameStreak >= 35) {
               adaptiveDowngrade = true
               syncSizes()
               onStatusMeta?.((prev) => ({
@@ -934,10 +931,13 @@ export function NatureWorldCanvas({
         }
       }
 
-      // 1. Curl-Noise Wind-Gust Ribbons
+      // 1. Curl-Noise Wind-Gust Ribbons (zero per-frame gradient allocations)
       const ribbonVisibility = Math.max(meadowWeight, oceanWeight * 0.45, forestWeight * 0.32)
       if (ribbonVisibility > 0.02) {
-        const ribbonCount = fxHigh ? windRibbons.length : 6
+        const ribbonCount = fxHigh ? windRibbons.length : 5
+        const goldTint = meadowWeight > 0.4 ? '255, 245, 204' : '188, 226, 214'
+        ctx2d.save()
+        ctx2d.lineCap = 'round'
         for (let i = 0; i < ribbonCount; i += 1) {
           const rb = windRibbons[i]
           const wind = getWindGust(rb.x, t)
@@ -947,21 +947,12 @@ export function NatureWorldCanvas({
 
           const baseY = viewH * rb.yFrac + Math.sin(t * 1.15 + rb.phase) * 14 + curl.vy * 14
           const pulse = 0.52 + 0.48 * wind.gustFactor
-          const alpha = Math.min(0.36, rb.alpha * pulse) * ribbonVisibility
+          const alpha = Math.min(0.30, rb.alpha * pulse) * ribbonVisibility
 
           const x0 = rb.x - rb.len
           const x3 = rb.x
-          const grad = ctx2d.createLinearGradient(x0, baseY, x3, baseY)
-          const goldTint = meadowWeight > 0.4 ? '255, 245, 204' : '188, 226, 214'
-          grad.addColorStop(0, `rgba(${goldTint}, 0)`)
-          grad.addColorStop(0.35, `rgba(255, 255, 255, ${alpha})`)
-          grad.addColorStop(0.75, `rgba(${goldTint}, ${alpha * 1.1})`)
-          grad.addColorStop(1, `rgba(${goldTint}, 0)`)
-
-          ctx2d.save()
-          ctx2d.strokeStyle = grad
-          ctx2d.lineWidth = 1.9 + wind.gustFactor * 2.0
-          ctx2d.lineCap = 'round'
+          ctx2d.strokeStyle = `rgba(${goldTint}, ${alpha.toFixed(3)})`
+          ctx2d.lineWidth = 1.8 + wind.gustFactor * 1.8
           ctx2d.setLineDash([rb.len * 0.65, rb.len * 0.35])
           ctx2d.lineDashOffset = -t * 120 + rb.dashCycle * 35
           ctx2d.beginPath()
@@ -975,8 +966,8 @@ export function NatureWorldCanvas({
             baseY - rb.amp * 0.25
           )
           ctx2d.stroke()
-          ctx2d.restore()
         }
+        ctx2d.restore()
       }
 
       // 2. Curl-Noise Swirling Leaves & Dandelion Seeds
@@ -1138,7 +1129,7 @@ export function NatureWorldCanvas({
         csm.dispose()
       }
       if (n8aoPass) n8aoPass.dispose()
-      if (smaaPass) smaaPass.dispose()
+      if (fxaaPass) fxaaPass.dispose()
       if (bloomPass) bloomPass.dispose()
       if (composer) composer.dispose()
       disposables.forEach((d) => {

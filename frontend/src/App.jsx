@@ -240,6 +240,26 @@ function TeamForgeWorkspace() {
 
     let targetVelLag = 0
     let currentVelLag = 0
+    let lastSpySection = 'hero'
+    let spyTick = 0
+    const sectionIds = ['hero', 'story', 'profile', 'projects', 'matcher', 'roadmap', 'warroom']
+
+    const updateActiveSectionFromViewport = () => {
+      const probeY = window.innerHeight * 0.42
+      let matched = lastSpySection
+      for (let i = 0; i < sectionIds.length; i += 1) {
+        const el = document.getElementById(sectionIds[i])
+        if (!el) continue
+        const rect = el.getBoundingClientRect()
+        if (rect.top <= probeY && rect.bottom >= probeY * 0.5) {
+          matched = sectionIds[i]
+        }
+      }
+      if (matched !== lastSpySection) {
+        lastSpySection = matched
+        window.dispatchEvent(new CustomEvent('tf:section', { detail: matched }))
+      }
+    }
 
     const onLenisScroll = (ev) => {
       ScrollTrigger.update()
@@ -250,6 +270,11 @@ function TeamForgeWorkspace() {
           : Math.max(0, Math.min(1, window.scrollY / maxScroll))
       scrollProgressRef.current = prog
       syncBiome(prog)
+
+      spyTick += 1
+      if (spyTick % 4 === 0 || Math.abs(rawVel) < 0.25) {
+        updateActiveSectionFromViewport()
+      }
 
       const rawVel = typeof ev?.velocity === 'number' ? ev.velocity : 0
       scrollVelocityRef.current = Math.max(-1, Math.min(1, rawVel / 18))
@@ -489,20 +514,8 @@ function TeamForgeWorkspace() {
         },
       })
 
-      for (const id of ['hero', 'story', 'profile', 'projects', 'matcher', 'roadmap', 'warroom']) {
-        const el = document.getElementById(id)
-        if (!el) continue
-        ScrollTrigger.create({
-          trigger: el,
-          start: 'top 52%',
-          end: 'bottom 48%',
-          onToggle: (self) => {
-            if (self.isActive) {
-              window.dispatchEvent(new CustomEvent('tf:section', { detail: id }))
-            }
-          },
-        })
-      }
+      // Initial section sync (live updates handled in onLenisScroll via getBoundingClientRect)
+      updateActiveSectionFromViewport()
     }, rootRef)
 
     return () => {

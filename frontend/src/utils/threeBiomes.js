@@ -199,14 +199,14 @@ const SKY_DOME_FRAG_GLSL3 = `
     float mieHalo = pow(mu, 6.0) * 0.44 + pow(mu, 56.0) * 1.15;
     sky1 += vec3(1.0, 0.86, 0.58) * mieHalo;
 
-    // 3D FBM Volumetric Clouds raymarched with Blue-Noise Jittering (5 steps High / 3 Lite)
+    // 3D FBM Volumetric Clouds raymarched with Blue-Noise Jittering (4 steps High / 3 Lite)
     if (elev > 0.02 && b1 > 0.01) {
       float bn = texture(u_blueNoise, gl_FragCoord.xy / 64.0).r;
-      int steps = u_high > 0.5 ? 5 : 3;
+      int steps = u_high > 0.5 ? 4 : 3;
       float transmittance = 1.0;
       vec3 cloudAccum = vec3(0.0);
 
-      for (int i = 0; i < 5; i++) {
+      for (int i = 0; i < 4; i++) {
         if (i >= steps) break;
         float fi = (float(i) + bn) / float(steps);
         float slabH = mix(3.2, 7.6, fi);
@@ -946,20 +946,20 @@ export function createLODInstancedMeadow(scene, sunDirUniform, windUniforms, dis
   disposables.push(grassMat)
 
   const tiles = []
-  // 4 foreground high-detail tiles (2,400 each = 9,600) + 4 far LOD tiles (1,200 each = 4,800) => 14,400 blades High / 5,600 Lite
+  // 4 foreground high-detail tiles (1,600 each = 6,400) + 4 far LOD tiles (800 each = 3,200) => 9,600 blades High / 4,800 Lite
   const tileConfigs = [
-    { x0: -22, x1: -11, z0: -4, z1: 8, maxCount: 2400, liteCount: 950, segments: 4 },
-    { x0: -11, x1: 0, z0: -4, z1: 8, maxCount: 2400, liteCount: 950, segments: 4 },
-    { x0: 0, x1: 11, z0: -4, z1: 8, maxCount: 2400, liteCount: 950, segments: 4 },
-    { x0: 11, x1: 22, z0: -4, z1: 8, maxCount: 2400, liteCount: 950, segments: 4 },
-    { x0: -24, x1: -12, z0: -20, z1: -4, maxCount: 1200, liteCount: 450, segments: 2 },
-    { x0: -12, x1: 0, z0: -20, z1: -4, maxCount: 1200, liteCount: 450, segments: 2 },
-    { x0: 0, x1: 12, z0: -20, z1: -4, maxCount: 1200, liteCount: 450, segments: 2 },
-    { x0: 12, x1: 24, z0: -20, z1: -4, maxCount: 1200, liteCount: 450, segments: 2 },
+    { x0: -22, x1: -11, z0: -4, z1: 8, maxCount: 1600, liteCount: 800, segments: 4 },
+    { x0: -11, x1: 0, z0: -4, z1: 8, maxCount: 1600, liteCount: 800, segments: 4 },
+    { x0: 0, x1: 11, z0: -4, z1: 8, maxCount: 1600, liteCount: 800, segments: 4 },
+    { x0: 11, x1: 22, z0: -4, z1: 8, maxCount: 1600, liteCount: 800, segments: 4 },
+    { x0: -24, x1: -12, z0: -20, z1: -4, maxCount: 800, liteCount: 400, segments: 2 },
+    { x0: -12, x1: 0, z0: -20, z1: -4, maxCount: 800, liteCount: 400, segments: 2 },
+    { x0: 0, x1: 12, z0: -20, z1: -4, maxCount: 800, liteCount: 400, segments: 2 },
+    { x0: 12, x1: 24, z0: -20, z1: -4, maxCount: 800, liteCount: 400, segments: 2 },
   ]
 
-  const nearBase = buildBladeGeo(4, 0.095, 0.98)
-  const farBase = buildBladeGeo(2, 0.115, 1.04)
+  const nearBase = buildBladeGeo(4, 0.112, 1.0)
+  const farBase = buildBladeGeo(2, 0.125, 1.05)
   disposables.push(nearBase, farBase)
   const identity = new THREE.Matrix4()
 
