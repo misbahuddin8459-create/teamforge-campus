@@ -13,7 +13,7 @@ import {
 } from './services/dataService'
 import { KitProvider } from './components/kit/KitProvider'
 import { NatureWorldCanvas } from './components/NatureWorldCanvas'
-import { ScrollSequenceCanvas } from './components/ScrollSequenceCanvas'
+import { ScrollSequenceScrubber } from './components/ScrollSequenceScrubber'
 import { TopMasthead } from './components/TopMasthead'
 import { HeroScene } from './components/HeroScene'
 import { BiomeBlindsTransition } from './components/BiomeBlindsTransition'
@@ -92,6 +92,12 @@ function TeamForgeWorkspace() {
     isSoftwareRenderer: false,
     webglFailed: false,
     engine: 'WebGL2',
+  })
+  const [scrubberMeta, setScrubberMeta] = useState({
+    active: false,
+    loadedFrames: 0,
+    totalFrames: 0,
+    setupHint: '',
   })
   const [fxTooltipOpen, setFxTooltipOpen] = useState(false)
   const [health, setHealth] = useState(null)
@@ -1182,19 +1188,21 @@ function TeamForgeWorkspace() {
         Skip to workspace
       </a>
 
-      <NatureWorldCanvas
+      {!scrubberMeta.active && (
+        <NatureWorldCanvas
+          scrollProgressRef={scrollProgressRef}
+          scrollVelocityRef={scrollVelocityRef}
+          quality={natureFx}
+          motionMode={motionMode}
+          onStatusMeta={setCanvasMeta}
+        />
+      )}
+
+      <ScrollSequenceScrubber
         scrollProgressRef={scrollProgressRef}
         scrollVelocityRef={scrollVelocityRef}
-        quality={natureFx}
         motionMode={motionMode}
-        onStatusMeta={setCanvasMeta}
-      />
-
-      <ScrollSequenceCanvas
-        frameDir="/frames/meadow"
-        scrollProgressRef={scrollProgressRef}
-        startProgress={0}
-        endProgress={0.35}
+        onStatusMeta={setScrubberMeta}
       />
 
       <TopMasthead
@@ -1430,9 +1438,17 @@ function TeamForgeWorkspace() {
               className="mb-2 ml-auto w-max max-w-[260px] px-3 py-2 rounded-[12px] kit-liquid-bar text-[10px] font-mono-code text-[var(--kit-muted)] shadow-xl leading-relaxed"
             >
               <div>
-                Engine: {canvasMeta.webglFailed ? 'Canvas2D' : canvasMeta.engine || 'WebGL'}
-                {canvasMeta.isSoftwareRenderer && !canvasMeta.webglFailed ? ' (Software GPU)' : ''}
+                Engine:{' '}
+                {scrubberMeta.active
+                  ? `WebP Scrubber (${scrubberMeta.loadedFrames}/${scrubberMeta.totalFrames})`
+                  : canvasMeta.webglFailed
+                    ? 'Canvas2D'
+                    : canvasMeta.engine || 'WebGL'}
+                {!scrubberMeta.active && canvasMeta.isSoftwareRenderer && !canvasMeta.webglFailed ? ' (Software GPU)' : ''}
               </div>
+              {scrubberMeta.setupHint && (
+                <div className="text-[var(--kit-fg)]/75 leading-snug">{scrubberMeta.setupHint}</div>
+              )}
               {typeof window !== 'undefined' && window.__TF_PERF && (
                 <div>
                   Live: ~{window.__TF_PERF.fps} FPS ({window.__TF_PERF.frameMs} ms)
