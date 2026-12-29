@@ -45,6 +45,8 @@
   /* Biome 1 (0–35%): Warm Light-Frosted Glass over Sunlit Lawn & Cerulean Sky */
   [data-biome="meadow"] {
     color-scheme: light;
+    --kit-bg: #EFE9D8;
+    --kit-bg-subtle: rgba(248, 244, 234, 0.94);
     --kit-card: rgba(252, 249, 240, 0.80);
     --kit-card-solid: #FCF9F0;
     --kit-card-elev: rgba(245, 240, 226, 0.90);
