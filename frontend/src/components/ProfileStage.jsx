@@ -255,7 +255,7 @@ export function ProfileStage({
               Pick multiple roles, configure city proximity, commitment level, and proof-of-work links with live dossier feedback.
             </p>
           </div>
-          <div className="inline-flex items-center gap-2 font-mono-code text-xs text-[var(--kit-muted)] px-3.5 py-2 rounded-full bg-[var(--kit-card)] border border-[var(--kit-border)] backdrop-blur-md">
+          <div className="inline-flex items-center gap-2 font-mono-code text-xs text-[var(--kit-muted)] px-3.5 py-2 rounded-full bg-[var(--kit-card)] border border-[var(--kit-border)]">
             <span
               className="w-2 h-2 rounded-full bg-[var(--kit-leaf,#4ADE80)]"
               aria-hidden="true"

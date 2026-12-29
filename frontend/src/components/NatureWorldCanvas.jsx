@@ -430,7 +430,7 @@ export function NatureWorldCanvas({
         renderer.shadowMap.type = THREE.PCFShadowMap
 
         const fxHighInit = qualityRef.current === 'high'
-        const dpr = fxHighInit ? Math.min(window.devicePixelRatio || 1, 1.75) : 1.0
+        const dpr = fxHighInit ? Math.min(window.devicePixelRatio || 1, 1.25) : 1.0
         renderer.setPixelRatio(dpr)
         renderer.setSize(viewW, viewH)
         renderer.domElement.style.width = '100%'
@@ -457,13 +457,13 @@ export function NatureWorldCanvas({
         worldAssets = loadWorldAssets(renderer)
         disposables.push(worldAssets)
 
-        // Cascaded Shadow Maps (4 cascades High / 2 cascades Lite, practical split + fade borders)
+        // Cascaded Shadow Maps (2 practical cascades keep shadow fillrate 4x lighter for locked 60fps)
         csm = new CSM({
-          maxFar: 56,
-          cascades: fxHighInit ? 4 : 2,
+          maxFar: 44,
+          cascades: 2,
           mode: 'practical',
           parent: scene,
-          shadowMapSize: fxHighInit ? 2048 : 1024,
+          shadowMapSize: fxHighInit ? 1024 : 512,
           lightDirection: sunDirUniform.value.clone().negate(),
           lightIntensity: 2.35,
           camera,
@@ -514,16 +514,17 @@ export function NatureWorldCanvas({
         n8aoPass = new N8AOPass(scene, camera, viewW, viewH)
         n8aoPass.configuration.halfRes = true
         n8aoPass.configuration.depthAwareUpsampling = true
-        n8aoPass.configuration.aoRadius = 2.6
+        n8aoPass.configuration.aoRadius = 2.4
         n8aoPass.configuration.distanceFalloff = 1.25
-        n8aoPass.configuration.intensity = 1.85
-        n8aoPass.setQualityMode(fxHighInit ? 'Medium' : 'Performance')
+        n8aoPass.configuration.intensity = 1.65
+        n8aoPass.setQualityMode('Performance')
+        n8aoPass.configuration.denoiseIterations = 1
         composer.addPass(n8aoPass)
 
         bloomPass = new UnrealBloomPass(
-          new THREE.Vector2(viewW, viewH),
-          0.28, // restrained highlight bloom
-          0.38,
+          new THREE.Vector2(Math.floor(viewW * 0.5), Math.floor(viewH * 0.5)),
+          0.26, // restrained highlight bloom
+          0.36,
           0.90  // strictly sun glints, ocean glitter, fireflies
         )
         composer.addPass(bloomPass)
@@ -560,16 +561,19 @@ export function NatureWorldCanvas({
       }
     }
 
+    let adaptiveDowngrade = false
+
     const syncSizes = () => {
       viewW = window.innerWidth
       viewH = window.innerHeight
-      const fxHigh = qualityRef.current === 'high'
-      const dpr = fxHigh ? Math.min(window.devicePixelRatio || 1, 1.75) : 1.0
-      canvas.width = Math.max(1, Math.floor(viewW * dpr))
-      canvas.height = Math.max(1, Math.floor(viewH * dpr))
+      const fxHigh = qualityRef.current === 'high' && !adaptiveDowngrade
+      const dpr = fxHigh ? Math.min(window.devicePixelRatio || 1, 1.25) : 1.0
+      // Keep 2D overlay canvas at 1x resolution to avoid 4x compositor texture upload cost
+      canvas.width = Math.max(1, viewW)
+      canvas.height = Math.max(1, viewH)
       canvas.style.width = `${viewW}px`
       canvas.style.height = `${viewH}px`
-      ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0)
+      ctx2d.setTransform(1, 0, 0, 1, 0, 0)
 
       if (grassSetup?.tiles) {
         grassSetup.tiles.forEach((tile) => {
@@ -577,7 +581,7 @@ export function NatureWorldCanvas({
         })
       }
       if (rainSystem?.geo) {
-        rainSystem.geo.setDrawRange(0, fxHigh ? 2800 : 1100)
+        rainSystem.geo.setDrawRange(0, fxHigh ? 2200 : 900)
       }
       if (skySetup?.skyUniforms) {
         skySetup.skyUniforms.u_resolution.value.set(viewW, viewH)
@@ -589,7 +593,8 @@ export function NatureWorldCanvas({
         smaaPass.enabled = fxHigh
       }
       if (n8aoPass) {
-        n8aoPass.setQualityMode(fxHigh ? 'Medium' : 'Performance')
+        n8aoPass.enabled = fxHigh
+        n8aoPass.setQualityMode('Performance')
       }
 
       if (renderer && camera && !contextLost) {
@@ -611,6 +616,8 @@ export function NatureWorldCanvas({
     let lastFrameMs = performance.now()
     let windClock = 0
     let lastDprMode = qualityRef.current
+    let avgFrameDt = 0.016
+    let slowFrameStreak = 0
 
     const clamp01 = (v) => Math.max(0, Math.min(1, v))
     const smoothstep = (e0, e1, x) => {
@@ -638,16 +645,33 @@ export function NatureWorldCanvas({
     const tick = (nowMs) => {
       if (lastDprMode !== qualityRef.current) {
         lastDprMode = qualityRef.current
+        adaptiveDowngrade = false
+        slowFrameStreak = 0
         syncSizes()
       }
 
       mouse.vx *= 0.88
       mouse.vy *= 0.88
 
-      const dt = Math.min(0.05, Math.max(0.001, (nowMs - lastFrameMs) * 0.001))
+      const rawDt = Math.max(0.001, (nowMs - lastFrameMs) * 0.001)
+      const dt = Math.min(0.05, rawDt)
       lastFrameMs = nowMs
 
-      const fxHigh = qualityRef.current === 'high'
+      // Adaptive FPS governor: if sustained frame time exceeds 32ms (< 31 FPS), drop heavy post-FX passes cleanly
+      if (qualityRef.current === 'high' && !adaptiveDowngrade && rawDt < 0.25) {
+        avgFrameDt = avgFrameDt * 0.92 + rawDt * 0.08
+        if (avgFrameDt > 0.032) {
+          slowFrameStreak += 1
+          if (slowFrameStreak >= 28) {
+            adaptiveDowngrade = true
+            syncSizes()
+          }
+        } else {
+          slowFrameStreak = Math.max(0, slowFrameStreak - 1)
+        }
+      }
+
+      const fxHigh = qualityRef.current === 'high' && !adaptiveDowngrade
       const isCalmMotion = motionModeRef.current === 'calm'
       const scrollVel = scrollVelocityRef?.current ?? 0
       const dampFast = 1 - Math.exp(-12.0 * dt)
@@ -823,7 +847,7 @@ export function NatureWorldCanvas({
           mm.uniforms.u_opacity.value = forestWeight
         })
 
-        if (composer && postPass) {
+        if (composer && postPass && fxHigh) {
           postPass.uniforms.u_time.value = t
           postPass.uniforms.u_scroll.value = scroll
           postPass.uniforms.u_velocity.value = smoothVel

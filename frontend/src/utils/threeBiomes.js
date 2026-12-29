@@ -199,14 +199,14 @@ const SKY_DOME_FRAG_GLSL3 = `
     float mieHalo = pow(mu, 6.0) * 0.44 + pow(mu, 56.0) * 1.15;
     sky1 += vec3(1.0, 0.86, 0.58) * mieHalo;
 
-    // 3D FBM Volumetric Clouds raymarched with Blue-Noise Jittering
+    // 3D FBM Volumetric Clouds raymarched with Blue-Noise Jittering (5 steps High / 3 Lite)
     if (elev > 0.02 && b1 > 0.01) {
       float bn = texture(u_blueNoise, gl_FragCoord.xy / 64.0).r;
-      int steps = u_high > 0.5 ? 8 : 5;
+      int steps = u_high > 0.5 ? 5 : 3;
       float transmittance = 1.0;
       vec3 cloudAccum = vec3(0.0);
 
-      for (int i = 0; i < 8; i++) {
+      for (int i = 0; i < 5; i++) {
         if (i >= steps) break;
         float fi = (float(i) + bn) / float(steps);
         float slabH = mix(3.2, 7.6, fi);
@@ -735,7 +735,8 @@ export function buildEZNatureForest(scene, assets, csm, sunDirUniform, isHigh, d
     const lMesh = new THREE.Mesh(arch.leavesMesh.geometry, arch.leavesMesh.material)
     bMesh.castShadow = true
     bMesh.receiveShadow = true
-    lMesh.castShadow = true
+    // Skip shadow casting on corridor leaves to keep CSM shadow passes fast (hero trees still cast foliage shadows)
+    lMesh.castShadow = false
     lMesh.receiveShadow = true
     group.add(bMesh, lMesh)
 
@@ -945,25 +946,25 @@ export function createLODInstancedMeadow(scene, sunDirUniform, windUniforms, dis
   disposables.push(grassMat)
 
   const tiles = []
-  // 4 foreground high-detail tiles (4,800 each = 19,200) + 4 far LOD tiles (2,400 each = 9,600) => 28,800 blades High / 8,400 Lite
+  // 4 foreground high-detail tiles (2,400 each = 9,600) + 4 far LOD tiles (1,200 each = 4,800) => 14,400 blades High / 5,600 Lite
   const tileConfigs = [
-    { x0: -22, x1: -11, z0: -4, z1: 8, maxCount: 4800, liteCount: 1400, segments: 5 },
-    { x0: -11, x1: 0, z0: -4, z1: 8, maxCount: 4800, liteCount: 1400, segments: 5 },
-    { x0: 0, x1: 11, z0: -4, z1: 8, maxCount: 4800, liteCount: 1400, segments: 5 },
-    { x0: 11, x1: 22, z0: -4, z1: 8, maxCount: 4800, liteCount: 1400, segments: 5 },
-    { x0: -24, x1: -12, z0: -20, z1: -4, maxCount: 2400, liteCount: 700, segments: 2 },
-    { x0: -12, x1: 0, z0: -20, z1: -4, maxCount: 2400, liteCount: 700, segments: 2 },
-    { x0: 0, x1: 12, z0: -20, z1: -4, maxCount: 2400, liteCount: 700, segments: 2 },
-    { x0: 12, x1: 24, z0: -20, z1: -4, maxCount: 2400, liteCount: 700, segments: 2 },
+    { x0: -22, x1: -11, z0: -4, z1: 8, maxCount: 2400, liteCount: 950, segments: 4 },
+    { x0: -11, x1: 0, z0: -4, z1: 8, maxCount: 2400, liteCount: 950, segments: 4 },
+    { x0: 0, x1: 11, z0: -4, z1: 8, maxCount: 2400, liteCount: 950, segments: 4 },
+    { x0: 11, x1: 22, z0: -4, z1: 8, maxCount: 2400, liteCount: 950, segments: 4 },
+    { x0: -24, x1: -12, z0: -20, z1: -4, maxCount: 1200, liteCount: 450, segments: 2 },
+    { x0: -12, x1: 0, z0: -20, z1: -4, maxCount: 1200, liteCount: 450, segments: 2 },
+    { x0: 0, x1: 12, z0: -20, z1: -4, maxCount: 1200, liteCount: 450, segments: 2 },
+    { x0: 12, x1: 24, z0: -20, z1: -4, maxCount: 1200, liteCount: 450, segments: 2 },
   ]
 
-  const nearBase = buildBladeGeo(5, 0.088, 0.96)
-  const farBase = buildBladeGeo(2, 0.11, 1.02)
+  const nearBase = buildBladeGeo(4, 0.095, 0.98)
+  const farBase = buildBladeGeo(2, 0.115, 1.04)
   disposables.push(nearBase, farBase)
   const identity = new THREE.Matrix4()
 
   tileConfigs.forEach((tc) => {
-    const geo = (tc.segments === 5 ? nearBase : farBase).clone()
+    const geo = (tc.segments === 4 ? nearBase : farBase).clone()
     const n = tc.maxCount
     const offsets = new Float32Array(n * 3)
     const scales = new Float32Array(n * 2)

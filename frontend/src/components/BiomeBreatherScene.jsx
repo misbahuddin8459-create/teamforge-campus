@@ -28,7 +28,7 @@ export function BiomeBreatherScene({
         className="relative z-10 max-w-[920px] mx-auto text-center space-y-4 px-6 py-8"
         style={{ textShadow: 'var(--hero-text-shadow)' }}
       >
-        <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[var(--kit-card)] backdrop-blur-md border border-[var(--kit-border)] font-mono-code text-[10px] uppercase tracking-[0.22em] text-[var(--kit-accent)] font-semibold">
+        <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[var(--kit-card)] border border-[var(--kit-border)] font-mono-code text-[10px] uppercase tracking-[0.22em] text-[var(--kit-accent)] font-semibold">
           <span>{eyebrow}</span>
         </div>
 

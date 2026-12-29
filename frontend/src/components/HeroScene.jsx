@@ -146,7 +146,7 @@ export function HeroScene({
       <div className="relative z-10 max-w-[1360px] mx-auto w-full px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 xl:gap-14 items-center">
         {/* Left: Editorial Instrument Serif Headline with Generous Open Meadow Breathing Room */}
         <div className="lg:col-span-7 space-y-6" style={{ textShadow: 'var(--hero-text-shadow)' }}>
-          <div className="hero-fade inline-flex flex-wrap items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-[var(--kit-card)] backdrop-blur-md border border-[var(--kit-border)] text-xs font-mono-code text-[var(--kit-fg)] shadow-lg">
+          <div className="hero-fade inline-flex flex-wrap items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-[var(--kit-card)] border border-[var(--kit-border)] text-xs font-mono-code text-[var(--kit-fg)] shadow-lg">
             <span className="w-2 h-2 rounded-full bg-[var(--kit-leaf)] animate-pulse shadow-[0_0_8px_rgba(21,128,61,0.5)]" />
             <span>TEAMFORGE // SUNLIT CANOPY TO COAST</span>
             <span className="text-[var(--kit-accent)] font-semibold">
@@ -184,7 +184,7 @@ export function HeroScene({
             <button
               type="button"
               onClick={onOpenAuth}
-              className="inline-flex items-center gap-1.5 px-4 py-3.5 rounded-[calc(var(--kit-radius)*0.72)] border border-[var(--kit-border-strong)] bg-[var(--kit-card)] hover:border-[var(--kit-accent)] text-xs font-mono-code uppercase tracking-wider text-[var(--kit-accent)] font-semibold transition-colors cursor-pointer active:scale-95 backdrop-blur-md"
+              className="inline-flex items-center gap-1.5 px-4 py-3.5 rounded-[calc(var(--kit-radius)*0.72)] border border-[var(--kit-border-strong)] bg-[var(--kit-card)] hover:border-[var(--kit-accent)] text-xs font-mono-code uppercase tracking-wider text-[var(--kit-accent)] font-semibold transition-colors cursor-pointer active:scale-95"
             >
               <ShieldCheck className="w-4 h-4" />
               <span>{authState?.isAuthenticated ? 'Cloud Account' : 'Sign In / Try Demo'}</span>
@@ -192,7 +192,7 @@ export function HeroScene({
           </div>
 
           <div
-            className="hero-fade mt-2 px-4 py-2.5 rounded-full bg-[var(--kit-card)] backdrop-blur-md border border-[var(--kit-border)] flex flex-wrap items-center gap-4 sm:gap-5 text-xs font-mono-code text-[var(--kit-muted)] shadow-sm"
+            className="hero-fade mt-2 px-4 py-2.5 rounded-full bg-[var(--kit-card)] border border-[var(--kit-border)] flex flex-wrap items-center gap-4 sm:gap-5 text-xs font-mono-code text-[var(--kit-muted)] shadow-sm"
             style={{ textShadow: 'none' }}
           >
             <span className="inline-flex items-center gap-1.5">

@@ -33,6 +33,31 @@ import { normalizeMatch, normalizeProfile, normalizeProject } from './utils/norm
 
 gsap.registerPlugin(ScrollTrigger)
 
+function FloatingChatButton({ count, onJump }) {
+  const [section, setSection] = useState('hero')
+  useEffect(() => {
+    const onSec = (ev) => {
+      if (ev?.detail) setSection(ev.detail)
+    }
+    window.addEventListener('tf:section', onSec)
+    return () => window.removeEventListener('tf:section', onSec)
+  }, [])
+
+  if (!count || section === 'warroom') return null
+  return (
+    <button
+      type="button"
+      onClick={onJump}
+      aria-label={`Open Squad Chat (${count} active squads)`}
+      className="pointer-events-auto kit-spring-btn min-h-[40px] px-3 sm:px-4 py-2 rounded-full text-xs font-semibold shadow-2xl whitespace-nowrap"
+    >
+      <MessageSquare className="w-4 h-4 shrink-0" aria-hidden="true" />
+      <span className="sm:hidden">Chat ({count})</span>
+      <span className="hidden sm:inline">Open Squad Chat ({count})</span>
+    </button>
+  )
+}
+
 function TeamForgeWorkspace() {
   const rootRef = useRef(null)
   const lenisRef = useRef(null)
@@ -69,8 +94,6 @@ function TeamForgeWorkspace() {
     engine: 'WebGL2',
   })
   const [fxTooltipOpen, setFxTooltipOpen] = useState(false)
-  const [activeBiome, setActiveBiome] = useState('meadow')
-  const [activeSection, setActiveSection] = useState('hero')
   const [health, setHealth] = useState(null)
   const [authState, setAuthState] = useState({
     mode: 'demo',
@@ -211,7 +234,7 @@ function TeamForgeWorkspace() {
       const next = getActiveBiome(progress)
       if (activeBiomeRef.current !== next) {
         activeBiomeRef.current = next
-        setActiveBiome(next)
+        rootRef.current?.setAttribute('data-biome', next)
       }
     }
 
@@ -469,12 +492,15 @@ function TeamForgeWorkspace() {
       for (const id of ['hero', 'story', 'profile', 'projects', 'matcher', 'roadmap', 'warroom']) {
         const el = document.getElementById(id)
         if (!el) continue
+        const notifySection = () => {
+          window.dispatchEvent(new CustomEvent('tf:section', { detail: id }))
+        }
         ScrollTrigger.create({
           trigger: el,
           start: 'top 35%',
           end: 'bottom 35%',
-          onEnter: () => setActiveSection(id),
-          onEnterBack: () => setActiveSection(id),
+          onEnter: notifySection,
+          onEnterBack: notifySection,
         })
       }
     }, rootRef)
@@ -651,12 +677,12 @@ function TeamForgeWorkspace() {
         gsap.set('.mycelium-tendril-path', { strokeDashoffset: 1, opacity: 0.22 })
 
         storyPinTl
-          .to('.story-step-1', { opacity: 0.65, borderColor: 'rgba(163, 196, 174, 0.18)', boxShadow: 'none', duration: 0.15 }, 0.32)
-          .to('.story-step-2', { opacity: 1, borderColor: 'rgba(45, 212, 191, 0.75)', boxShadow: '0 0 24px rgba(45, 212, 191, 0.2)', duration: 0.2 }, 0.33)
+          .to('.story-step-1', { opacity: 0.65, borderColor: 'rgba(163, 196, 174, 0.18)', duration: 0.15 }, 0.32)
+          .to('.story-step-2', { opacity: 1, borderColor: 'rgba(45, 212, 191, 0.75)', duration: 0.2 }, 0.33)
           .to('.mycelium-engine-core', { opacity: 1, scale: 1.05, duration: 0.22, ease: 'power2.out' }, 0.33)
           .to('.mycelium-tendril-path', { strokeDashoffset: 0, opacity: 1, stagger: 0.04, duration: 0.45, ease: 'none' }, 0.25)
-          .to('.story-step-2', { opacity: 0.65, borderColor: 'rgba(163, 196, 174, 0.18)', boxShadow: 'none', duration: 0.15 }, 0.66)
-          .to('.story-step-3', { opacity: 1, borderColor: 'rgba(74, 222, 128, 0.75)', boxShadow: '0 0 24px rgba(74, 222, 128, 0.2)', duration: 0.2 }, 0.67)
+          .to('.story-step-2', { opacity: 0.65, borderColor: 'rgba(163, 196, 174, 0.18)', duration: 0.15 }, 0.66)
+          .to('.story-step-3', { opacity: 1, borderColor: 'rgba(74, 222, 128, 0.75)', duration: 0.2 }, 0.67)
           .to('.mycelium-bloom-ring', { opacity: 1, scale: 1, duration: 0.24, stagger: 0.035, ease: 'back.out(1.6)' }, 0.66)
           .to('.mycelium-bloom-node', { opacity: 1, scale: 1, duration: 0.24, stagger: 0.035, ease: 'power2.out' }, 0.68)
 
@@ -1150,7 +1176,7 @@ function TeamForgeWorkspace() {
   return (
     <div
       ref={rootRef}
-      data-biome={activeBiome}
+      data-biome="meadow"
       data-motion={motionMode}
       className="organic-atmosphere min-h-screen flex flex-col bg-transparent text-[var(--kit-fg)] overflow-x-clip"
     >
@@ -1180,7 +1206,6 @@ function TeamForgeWorkspace() {
         health={health}
         authState={authState}
         activeStudent={activeStudent}
-        activeSection={activeSection}
         onOpenAuth={() => setAuthModalOpen(true)}
         onScrollTo={scrollTo}
       />
@@ -1393,18 +1418,10 @@ function TeamForgeWorkspace() {
 
       <div className="pointer-events-none fixed inset-x-3 bottom-3 sm:inset-x-5 sm:bottom-5 z-40 flex items-end justify-between gap-2">
         <div>
-          {joinedProjects.length > 0 && activeSection !== 'warroom' && (
-            <button
-              type="button"
-              onClick={() => scrollTo('#warroom')}
-              aria-label={`Open Squad Chat (${joinedProjects.length} active squads)`}
-              className="pointer-events-auto kit-spring-btn min-h-[40px] px-3 sm:px-4 py-2 rounded-full text-xs font-semibold shadow-2xl whitespace-nowrap"
-            >
-              <MessageSquare className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span className="sm:hidden">Chat ({joinedProjects.length})</span>
-              <span className="hidden sm:inline">Open Squad Chat ({joinedProjects.length})</span>
-            </button>
-          )}
+          <FloatingChatButton
+            count={joinedProjects.length}
+            onJump={() => scrollTo('#warroom')}
+          />
         </div>
 
         <div

@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { MapPin, ShieldCheck, Sprout, UserCheck, Wifi, WifiOff } from 'lucide-react'
 
 const NAV_ITEMS = [
@@ -27,10 +28,19 @@ export function TopMasthead({
   health,
   authState,
   activeStudent,
-  activeSection,
+  activeSection: activeSectionProp = 'hero',
   onOpenAuth,
   onScrollTo,
 }) {
+  const [activeSection, setActiveSection] = useState(activeSectionProp)
+
+  useEffect(() => {
+    const onSectionChange = (ev) => {
+      if (ev?.detail) setActiveSection(ev.detail)
+    }
+    window.addEventListener('tf:section', onSectionChange)
+    return () => window.removeEventListener('tf:section', onSectionChange)
+  }, [])
   const isOnline = !health || health?.status === 'ok' || health?.status === 'healthy'
   const roleDisplay = activeStudent?.roles?.length
     ? activeStudent.roles.join(' · ')
@@ -68,7 +78,7 @@ export function TopMasthead({
         {/* Tactile Frosted Moss Segmented Pill Bar */}
         <nav
           aria-label="Workspace sections"
-          className="hidden lg:flex items-center gap-1.5 bg-[var(--kit-card)] border border-[var(--kit-border)] rounded-full p-1 shrink-0 backdrop-blur-md"
+          className="hidden lg:flex items-center gap-1.5 bg-[var(--kit-card)] border border-[var(--kit-border)] rounded-full p-1 shrink-0"
         >
           {NAV_ITEMS.map((item) => {
             const isActive = activeSection === item.id.slice(1)
@@ -96,7 +106,7 @@ export function TopMasthead({
             <button
               type="button"
               onClick={() => onScrollTo('#profile')}
-              className="min-h-[36px] flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 rounded-full bg-[var(--kit-card)] border border-[var(--kit-border)] hover:border-[var(--kit-accent)]/60 transition-colors cursor-pointer whitespace-nowrap active:scale-95 backdrop-blur-md"
+              className="min-h-[36px] flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 rounded-full bg-[var(--kit-card)] border border-[var(--kit-border)] hover:border-[var(--kit-accent)]/60 transition-colors cursor-pointer whitespace-nowrap active:scale-95"
               title={`${activeStudent.name} · ${roleDisplay} · ${activeStudent.area || ''}, ${activeStudent.city || ''}, ${activeStudent.state || ''} (${activeStudent.work_mode || 'Hybrid'})`}
             >
               <UserCheck className="w-3.5 h-3.5 text-[var(--kit-leaf,#4ADE80)] shrink-0" aria-hidden="true" />
@@ -118,7 +128,7 @@ export function TopMasthead({
           <button
             type="button"
             onClick={onOpenAuth}
-            className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[var(--kit-border)] bg-[var(--kit-card)] hover:border-[var(--kit-accent)] text-[10px] font-mono-code uppercase tracking-wider text-[var(--kit-fg)] whitespace-nowrap cursor-pointer active:scale-95 backdrop-blur-md transition-colors"
+            className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[var(--kit-border)] bg-[var(--kit-card)] hover:border-[var(--kit-accent)] text-[10px] font-mono-code uppercase tracking-wider text-[var(--kit-fg)] whitespace-nowrap cursor-pointer active:scale-95 transition-colors"
             title="Supabase Auth or Demo Mode"
           >
             <span
