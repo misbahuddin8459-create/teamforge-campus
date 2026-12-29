@@ -73,7 +73,7 @@ function TeamForgeWorkspace() {
 
   const [natureFx, setNatureFx] = useState(() => {
     try {
-      const saved = window.localStorage.getItem('tf_fx_quality')
+      const saved = window.localStorage.getItem('tf_fx_quality_v2')
       return saved === 'lite' ? 'lite' : 'high'
     } catch {
       return 'high'
@@ -81,7 +81,7 @@ function TeamForgeWorkspace() {
   })
   const [motionMode, setMotionMode] = useState(() => {
     try {
-      const saved = window.localStorage.getItem('tf_motion_mode')
+      const saved = window.localStorage.getItem('tf_motion_mode_v2')
       return saved === 'calm' ? 'calm' : 'full'
     } catch {
       return 'full'
@@ -271,12 +271,12 @@ function TeamForgeWorkspace() {
       scrollProgressRef.current = prog
       syncBiome(prog)
 
+      const rawVel = typeof ev?.velocity === 'number' ? ev.velocity : 0
       spyTick += 1
       if (spyTick % 4 === 0 || Math.abs(rawVel) < 0.25) {
         updateActiveSectionFromViewport()
       }
 
-      const rawVel = typeof ev?.velocity === 'number' ? ev.velocity : 0
       scrollVelocityRef.current = Math.max(-1, Math.min(1, rawVel / 18))
       targetVelLag = Math.max(-10, Math.min(10, -rawVel * 0.42))
     }
@@ -778,7 +778,7 @@ function TeamForgeWorkspace() {
     setMotionMode((prev) => {
       const next = prev === 'full' ? 'calm' : 'full'
       try {
-        window.localStorage.setItem('tf_motion_mode', next)
+        window.localStorage.setItem('tf_motion_mode_v2', next)
       } catch {
         // ignore storage errors
       }
@@ -794,7 +794,7 @@ function TeamForgeWorkspace() {
     setNatureFx((prev) => {
       const next = prev === 'high' ? 'lite' : 'high'
       try {
-        window.localStorage.setItem('tf_fx_quality', next)
+        window.localStorage.setItem('tf_fx_quality_v2', next)
       } catch {
         // ignore storage errors
       }

@@ -66,24 +66,7 @@ const PostColorAndBlurShader = {
 
     void main() {
       vec2 uv = vUv;
-      float vel = (1.0 - u_calm) * clamp(u_velocity, -1.0, 1.0);
-      float blurAmt = abs(vel) * 0.013;
-
       vec3 col = texture2D(tDiffuse, uv).rgb;
-      if (blurAmt > 0.0005) {
-        vec2 dir = (uv - 0.5) * 0.38 + vec2(0.0, sign(vel) * 0.85);
-        vec3 acc = col;
-        float wSum = 1.0;
-        for (int i = -3; i <= 3; i++) {
-          if (i == 0) continue;
-          float fi = float(i) / 3.0;
-          vec2 suv = clamp(uv + dir * fi * blurAmt, 0.002, 0.998);
-          float w = 1.0 - abs(fi) * 0.45;
-          acc += texture2D(tDiffuse, suv).rgb * w;
-          wSum += w;
-        }
-        col = acc / wSum;
-      }
 
       float b1 = 1.0 - smoothstep(0.24, 0.39, u_scroll);
       float b23 = 1.0 - b1;
@@ -528,19 +511,19 @@ export function NatureWorldCanvas({
         n8aoPass = new N8AOPass(scene, camera, viewW, viewH)
         n8aoPass.configuration.halfRes = true
         n8aoPass.configuration.depthAwareUpsampling = true
-        n8aoPass.configuration.aoRadius = 2.2
+        n8aoPass.configuration.aoRadius = 2.0
         n8aoPass.configuration.distanceFalloff = 1.25
-        n8aoPass.configuration.intensity = 1.55
+        n8aoPass.configuration.intensity = 1.45
         n8aoPass.setQualityMode('Performance')
-        n8aoPass.configuration.aoSamples = 6
-        n8aoPass.configuration.denoiseSamples = 4
+        n8aoPass.configuration.aoSamples = 4
+        n8aoPass.configuration.denoiseSamples = 3
         n8aoPass.configuration.denoiseIterations = 1
         composer.addPass(n8aoPass)
 
         bloomPass = new UnrealBloomPass(
-          new THREE.Vector2(Math.floor(viewW * 0.5), Math.floor(viewH * 0.5)),
+          new THREE.Vector2(Math.max(64, Math.floor(viewW * 0.25)), Math.max(64, Math.floor(viewH * 0.25))),
           0.24,
-          0.34,
+          0.32,
           0.90
         )
         composer.addPass(bloomPass)
@@ -687,9 +670,9 @@ export function NatureWorldCanvas({
           window.__TF_PERF.adaptiveDowngrade = adaptiveDowngrade
         }
         if (qualityRef.current === 'high' && !adaptiveDowngrade) {
-          if (avgFrameDt > 0.030) {
+          if (avgFrameDt > 0.048) {
             slowFrameStreak += 1
-            if (slowFrameStreak >= 35) {
+            if (slowFrameStreak >= 90) {
               adaptiveDowngrade = true
               syncSizes()
               onStatusMeta?.((prev) => ({
@@ -789,8 +772,8 @@ export function NatureWorldCanvas({
             cl.color.copy(csmSunColor)
             cl.intensity = sunIntensity / cascadeCount
           })
-          // Throttle shadow-map rasterization (every 3rd frame High, every 8th frame Fast/Lite) to slash GPU pass cost
-          const shadowStride = fxHigh ? 3 : 8
+          // Throttle shadow-map rasterization (every 4th frame High, every 10th frame Fast/Lite) to keep 60fps smooth
+          const shadowStride = fxHigh ? 4 : 10
           if (frameCounter % shadowStride === 0) {
             csm.update()
             renderer.shadowMap.needsUpdate = true
