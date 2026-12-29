@@ -266,9 +266,9 @@ export function NatureWorldCanvas({
     window.addEventListener('pointermove', handlePointerMove, { passive: true })
 
     // Overlay particles (Curl-Noise Wind Ribbons, Leaves/Seeds, Boids Birds, Fireflies, Rain)
-    const windRibbons = Array.from({ length: 12 }, (_, i) => ({
-      x: ((i * 195) % 1600) - 200,
-      yFrac: 0.14 + (i % 7) * 0.102,
+    const windRibbons = Array.from({ length: 8 }, (_, i) => ({
+      x: ((i * 220) % 1600) - 200,
+      yFrac: 0.14 + (i % 6) * 0.115,
       len: 195 + (i % 4) * 55,
       baseSpeed: 2.2 + (i % 5) * 0.52,
       amp: 11 + (i % 3) * 8,
@@ -277,13 +277,13 @@ export function NatureWorldCanvas({
       dashCycle: i * 1.4,
     }))
 
-    const particles = Array.from({ length: 96 }, (_, i) => ({
-      kind: i < 68 ? 'leaf' : 'seed',
+    const particles = Array.from({ length: 48 }, (_, i) => ({
+      kind: i < 34 ? 'leaf' : 'seed',
       x: Math.random() * window.innerWidth,
       y: Math.random() * window.innerHeight,
       vx: 0.4 + Math.random() * 0.7,
-      vy: i < 68 ? 0.32 + Math.random() * 0.55 : 0.06 + Math.random() * 0.20,
-      size: i < 68 ? 5.2 + Math.random() * 4.8 : 5 + Math.random() * 3.5,
+      vy: i < 34 ? 0.32 + Math.random() * 0.55 : 0.06 + Math.random() * 0.20,
+      size: i < 34 ? 5.2 + Math.random() * 4.8 : 5 + Math.random() * 3.5,
       yaw: Math.random() * Math.PI * 2,
       pitch: Math.random() * Math.PI * 2,
       roll: Math.random() * Math.PI * 2,
@@ -293,8 +293,8 @@ export function NatureWorldCanvas({
       color: i % 4 === 0 ? '#4D7C0F' : i % 4 === 1 ? '#B45309' : i % 4 === 2 ? '#3F6212' : '#CA8A04',
     }))
 
-    const boidsFlock = createBoidsFlock(16)
-    const fireflies = Array.from({ length: 56 }, (_, i) => ({
+    const boidsFlock = createBoidsFlock(12)
+    const fireflies = Array.from({ length: 32 }, (_, i) => ({
       x: Math.random() * window.innerWidth,
       y: Math.random() * window.innerHeight,
       r: 1.4 + Math.random() * 2.1,
@@ -302,7 +302,7 @@ export function NatureWorldCanvas({
       phase: Math.random() * Math.PI * 2,
       color: i % 3 === 0 ? '134, 239, 172' : '245, 196, 81',
     }))
-    const canvasRainDrops = Array.from({ length: 135 }, () => ({
+    const canvasRainDrops = Array.from({ length: 72 }, () => ({
       x: Math.random() * window.innerWidth,
       y: Math.random() * window.innerHeight,
       len: 14 + Math.random() * 20,
@@ -358,11 +358,11 @@ export function NatureWorldCanvas({
       typeof window !== 'undefined' &&
       Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)
 
-    // Antialias disabled on WebGLRenderer because N8AOPass owns depth/MSAA RT and SMAAPass restores crisp edges
+    // Request discrete GPU via high-performance while keeping fallback enabled
     const contextOptions = {
       antialias: false,
       alpha: false,
-      powerPreference: 'default',
+      powerPreference: 'high-performance',
       failIfMajorPerformanceCaveat: false,
     }
 
@@ -444,14 +444,25 @@ export function NatureWorldCanvas({
         const debugExt = activeGl.getExtension('WEBGL_debug_renderer_info')
         const unmasked = debugExt ? String(activeGl.getParameter(debugExt.UNMASKED_RENDERER_WEBGL) || '') : rendererStr
         const isSoftwareRenderer = /SwiftShader|llvmpipe|Software Rasterizer/i.test(unmasked)
+        let adaptiveDowngradeInit = isSoftwareRenderer
 
         useCanvasFallback = false
         onStatusMeta?.({
           osReducedMotion,
           isSoftwareRenderer,
           webglFailed: false,
-          engine: rawGl2 ? 'WebGL2 + N8AO + CSM' : 'WebGL',
+          renderer: unmasked || rendererStr,
+          engine: isSoftwareRenderer ? 'WebGL (Software Fast)' : rawGl2 ? 'WebGL2 + N8AO + CSM' : 'WebGL',
         })
+        if (typeof window !== 'undefined') {
+          window.__TF_PERF = {
+            renderer: unmasked || rendererStr,
+            isSoftwareRenderer,
+            fps: 60,
+            frameMs: 16.6,
+            adaptiveDowngrade: adaptiveDowngradeInit,
+          }
+        }
 
         // Local CC0 asset loader (HDRIs + PBR bark/ground sets + 3D FBM Cloud + Blue Noise)
         worldAssets = loadWorldAssets(renderer)
@@ -561,13 +572,13 @@ export function NatureWorldCanvas({
       }
     }
 
-    let adaptiveDowngrade = false
+    let adaptiveDowngrade = Boolean(typeof window !== 'undefined' && window.__TF_PERF?.adaptiveDowngrade)
 
     const syncSizes = () => {
       viewW = window.innerWidth
       viewH = window.innerHeight
       const fxHigh = qualityRef.current === 'high' && !adaptiveDowngrade
-      const dpr = fxHigh ? Math.min(window.devicePixelRatio || 1, 1.25) : 1.0
+      const dpr = fxHigh ? Math.min(window.devicePixelRatio || 1, 1.15) : 1.0
       // Keep 2D overlay canvas at 1x resolution to avoid 4x compositor texture upload cost
       canvas.width = Math.max(1, viewW)
       canvas.height = Math.max(1, viewH)
@@ -657,17 +668,29 @@ export function NatureWorldCanvas({
       const dt = Math.min(0.05, rawDt)
       lastFrameMs = nowMs
 
-      // Adaptive FPS governor: if sustained frame time exceeds 32ms (< 31 FPS), drop heavy post-FX passes cleanly
-      if (qualityRef.current === 'high' && !adaptiveDowngrade && rawDt < 0.25) {
-        avgFrameDt = avgFrameDt * 0.92 + rawDt * 0.08
-        if (avgFrameDt > 0.032) {
-          slowFrameStreak += 1
-          if (slowFrameStreak >= 28) {
-            adaptiveDowngrade = true
-            syncSizes()
+      // Fast adaptive FPS governor: if sustained frame time exceeds 22ms (< 45 FPS) for 10 frames,
+      // bypass multi-pass N8AO/Bloom/SMAA postprocessing so scrolling stays locked near 60 FPS
+      if (rawDt < 0.25) {
+        avgFrameDt = avgFrameDt * 0.85 + rawDt * 0.15
+        if (typeof window !== 'undefined' && window.__TF_PERF) {
+          window.__TF_PERF.fps = Math.round(1 / Math.max(0.004, avgFrameDt))
+          window.__TF_PERF.frameMs = Number((avgFrameDt * 1000).toFixed(1))
+          window.__TF_PERF.adaptiveDowngrade = adaptiveDowngrade
+        }
+        if (qualityRef.current === 'high' && !adaptiveDowngrade) {
+          if (avgFrameDt > 0.022) {
+            slowFrameStreak += 1
+            if (slowFrameStreak >= 10) {
+              adaptiveDowngrade = true
+              syncSizes()
+              onStatusMeta?.((prev) => ({
+                ...prev,
+                engine: 'WebGL2 Fast (Auto-Scaled)',
+              }))
+            }
+          } else {
+            slowFrameStreak = Math.max(0, slowFrameStreak - 1)
           }
-        } else {
-          slowFrameStreak = Math.max(0, slowFrameStreak - 1)
         }
       }
 
@@ -750,7 +773,7 @@ export function NatureWorldCanvas({
           .lerp(sunColOcean, oceanWeight)
         const sunIntensity = 2.45 * meadowWeight + 1.55 * forestWeight + 1.95 * oceanWeight
 
-        if (csm) {
+        if (csm && oceanWeight < 0.9) {
           csm.lightDirection.copy(sunDirUniform.value).negate()
           const cascadeCount = Math.max(1, csm.lights.length)
           csm.lights.forEach((cl) => {

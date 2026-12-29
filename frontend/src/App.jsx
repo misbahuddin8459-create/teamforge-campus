@@ -223,9 +223,9 @@ function TeamForgeWorkspace() {
   // Initialize Single-Loop Lenis + GSAP ScrollTrigger Choreography
   useEffect(() => {
     const lenis = new Lenis({
-      lerp: 0.085,
+      lerp: 0.14,
       smoothWheel: true,
-      wheelMultiplier: 0.92,
+      wheelMultiplier: 1.0,
       syncTouch: false,
     })
     lenisRef.current = lenis
@@ -497,8 +497,8 @@ function TeamForgeWorkspace() {
         }
         ScrollTrigger.create({
           trigger: el,
-          start: 'top 35%',
-          end: 'bottom 35%',
+          start: 'top 45%',
+          end: 'bottom 45%',
           onEnter: notifySection,
           onEnterBack: notifySection,
         })
@@ -654,14 +654,14 @@ function TeamForgeWorkspace() {
           )
         })
 
-        // Pinned scrubbed Section 00 Story transformation
+        // Pinned scrubbed Section 00 Story transformation (single clean signature pin)
         const storyPinTl = gsap.timeline({
           scrollTrigger: {
             trigger: '.story-pin-section',
             start: 'top top',
-            end: '+=1050',
+            end: '+=640',
             pin: true,
-            scrub: 1,
+            scrub: 0.75,
             anticipatePin: 1,
           },
         })
@@ -702,41 +702,29 @@ function TeamForgeWorkspace() {
         )
         storyPinTl.to({}, { duration: 0.02 }, 0.98)
 
-        // pinSpacing: false 3D Perspective Stacked Card Deck
-        // Unpins cleanly right as Card 03 hits top 15%, preventing any collision with 01 Builder Dossier
+        // Lightweight perspective depth fade on stack cards without blocking vertical scroll pins
         const stackCards = gsap.utils.toArray('.stack-card-item')
-        if (stackCards.length > 1) {
-          const finalCard = stackCards[stackCards.length - 1]
-          stackCards.forEach((card, idx) => {
-            if (idx < stackCards.length - 1) {
-              ScrollTrigger.create({
+        stackCards.forEach((card) => {
+          gsap.fromTo(
+            card,
+            { y: 18, opacity: 0.85, rotateX: 3, transformPerspective: 1200 },
+            {
+              y: 0,
+              opacity: 1,
+              rotateX: 0,
+              duration: 0.45,
+              ease: 'power2.out',
+              immediateRender: false,
+              scrollTrigger: {
                 trigger: card,
-                start: 'top 15%',
-                endTrigger: finalCard,
-                end: 'top 15%',
-                pin: true,
-                pinSpacing: false,
-              })
-
-              gsap.to(card, {
-                scale: 0.90,
-                opacity: 0.42,
-                rotateX: 9,
-                z: -48,
-                transformPerspective: 1200,
-                ease: 'none',
-                scrollTrigger: {
-                  trigger: stackCards[idx + 1],
-                  start: 'top 78%',
-                  end: 'top 18%',
-                  scrub: 1,
-                },
-              })
+                start: 'top 86%',
+                once: true,
+              },
             }
-          })
-        }
+          )
+        })
 
-        // Horizontal Scroll Showcase with magnetic Snap (bound after async projects mount)
+        // Fluid horizontal scroll showcase without aggressive wheel-fighting snap
         const showcasePin = document.querySelector('.horizontal-showcase-pin')
         const showcaseTrack = showcasePin?.querySelector('.horizontal-track')
         if (showcasePin && showcaseTrack && projects.length > 0) {
@@ -753,18 +741,12 @@ function TeamForgeWorkspace() {
                 start: 'top 14%',
                 end: () => {
                   const parentW = showcaseTrack.parentElement?.clientWidth || showcasePin.clientWidth
-                  return `+=${Math.max(420, showcaseTrack.scrollWidth - parentW)}`
+                  return `+=${Math.max(360, (showcaseTrack.scrollWidth - parentW) * 0.72)}`
                 },
                 pin: true,
-                scrub: 1.15,
+                scrub: 0.85,
                 anticipatePin: 1,
                 invalidateOnRefresh: true,
-                snap: {
-                  snapTo: 1 / (slides.length - 1),
-                  delay: 0.14,
-                  duration: { min: 0.28, max: 0.52 },
-                  ease: 'power2.inOut',
-                },
               },
             })
           }
@@ -1436,8 +1418,18 @@ function TeamForgeWorkspace() {
             >
               <div>
                 Engine: {canvasMeta.webglFailed ? 'Canvas2D' : canvasMeta.engine || 'WebGL'}
-                {canvasMeta.isSoftwareRenderer && !canvasMeta.webglFailed ? ' (Software)' : ''}
+                {canvasMeta.isSoftwareRenderer && !canvasMeta.webglFailed ? ' (Software GPU)' : ''}
               </div>
+              {typeof window !== 'undefined' && window.__TF_PERF && (
+                <div>
+                  Live: ~{window.__TF_PERF.fps} FPS ({window.__TF_PERF.frameMs} ms)
+                </div>
+              )}
+              {canvasMeta.renderer && (
+                <div className="truncate text-[var(--kit-fg)]/80" title={canvasMeta.renderer}>
+                  GPU: {canvasMeta.renderer}
+                </div>
+              )}
               <div>
                 OS Reduced Motion: {canvasMeta.osReducedMotion ? 'Detected (User Controlled)' : 'Off'}
               </div>

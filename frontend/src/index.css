@@ -97,7 +97,7 @@
     -webkit-font-smoothing: antialiased;
     overflow-x: clip;
     overscroll-behavior-y: none;
-    scroll-behavior: smooth;
+    scroll-behavior: auto;
   }
 
   body {
