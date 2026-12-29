@@ -881,7 +881,7 @@ export function NatureWorldCanvas({
             drawRealisticHeroTree(ctx2d, ht, assets.foliageStamps, assets.barkPattern, viewW, viewH, t, meadowWeight, parting)
           )
         }
-        drawCanvas2DWildlife(ctx2d, viewW, viewH, t, meadowWeight, forestWeight)
+        drawCanvas2DWildlife(ctx2d, viewW, viewH, t, meadowWeight, forestWeight, oceanWeight)
       }
 
       // 1. Curl-Noise Wind-Gust Ribbons (zero per-frame gradient allocations)
