@@ -1,0 +1,467 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --kit-bg: #0B1410;                          /* Deep Forest */
+    --kit-bg-ocean: #0C2122;                    /* Deep Coastal Undertone */
+    --kit-bg-subtle: #0F1C17;                   /* Canopy Shadow */
+    --kit-card: rgba(8, 18, 14, 0.74);          /* Frosted Deep Moss */
+    --kit-card-solid: #08120E;                  /* Solid Moss Fallback */
+    --kit-card-elev: rgba(12, 26, 20, 0.80);    /* Elevated Deep Glass */
+    --kit-fg: #F2EFE9;                          /* Warm Cream */
+    --kit-muted: #9BB0A3;                       /* Muted Sage */
+    --kit-border: rgba(163, 196, 174, 0.20);    /* Delicate Sage Border */
+    --kit-border-strong: rgba(163, 196, 174, 0.36);
+    --kit-accent: #E5A93C;                      /* Sunlight Amber */
+    --kit-accent-soft: rgba(229, 169, 60, 0.16);
+    --kit-accent-glow: rgba(229, 169, 60, 0.32);
+    --kit-accent-fg: #0B1410;
+    --kit-leaf: #4ADE80;                        /* Botanical Leaf Green */
+    --kit-leaf-soft: rgba(74, 222, 128, 0.15);
+    --kit-coastal: #2DD4BF;                     /* Ocean / Coastal Mist Teal */
+    --kit-coastal-deep: #134E4A;
+    --kit-secondary: #4ADE80;
+    --kit-success: #4ADE80;
+    --kit-warning: #E5A93C;
+    --kit-danger: #F87171;
+    --kit-radius: 18px;
+    --kit-radius-sm: 12px;
+    --kit-radius-pill: 9999px;
+    --kit-shadow: 0 24px 60px rgba(3, 10, 8, 0.55);
+    --kit-glass-bg: rgba(11, 20, 16, 0.78);
+    --kit-input-bg: rgba(15, 28, 23, 0.85);
+    --kit-input-focus-bg: rgba(19, 34, 27, 0.92);
+    --kit-inset-highlight: rgba(242, 239, 233, 0.08);
+    --hero-halo: radial-gradient(ellipse at 25% 42%, rgba(8, 18, 14, 0.25) 0%, transparent 60%);
+    --breather-halo: radial-gradient(ellipse at 50% 50%, rgba(8, 18, 14, 0.34) 0%, transparent 64%);
+    --hero-text-shadow: 0 2px 18px rgba(4, 10, 8, 0.42);
+
+    --font-display: 'Instrument Serif', Georgia, serif;
+    --font-serif: 'Instrument Serif', Georgia, serif;
+    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  /* Biome 1 (0–35%): Warm Light-Frosted Glass over Sunlit Lawn & Cerulean Sky */
+  [data-biome="meadow"] {
+    color-scheme: light;
+    --kit-card: rgba(252, 249, 240, 0.80);
+    --kit-card-solid: #FCF9F0;
+    --kit-card-elev: rgba(245, 240, 226, 0.90);
+    --kit-fg: #0E1F16;
+    --kit-muted: #1D3829;
+    --kit-border: rgba(20, 56, 36, 0.18);
+    --kit-border-strong: rgba(20, 56, 36, 0.34);
+    --kit-accent: #B46906;
+    --kit-accent-soft: rgba(180, 105, 6, 0.14);
+    --kit-accent-glow: rgba(180, 105, 6, 0.28);
+    --kit-accent-fg: #FFFDF7;
+    --kit-leaf: #15803D;
+    --kit-leaf-soft: rgba(21, 128, 61, 0.14);
+    --kit-coastal: #0F766E;
+    --kit-shadow: 0 24px 60px rgba(16, 40, 24, 0.18);
+    --kit-glass-bg: rgba(252, 249, 240, 0.84);
+    --kit-input-bg: rgba(255, 253, 247, 0.92);
+    --kit-input-focus-bg: rgba(255, 254, 250, 0.98);
+    --kit-inset-highlight: rgba(255, 255, 255, 0.72);
+    --hero-halo: radial-gradient(ellipse at 28% 45%, rgba(252, 248, 236, 0.86) 0%, rgba(252, 248, 236, 0.42) 48%, transparent 76%);
+    --breather-halo: radial-gradient(ellipse at 50% 50%, rgba(252, 248, 236, 0.74) 0%, rgba(252, 248, 236, 0.32) 46%, transparent 72%);
+    --hero-text-shadow: 0 1px 14px rgba(255, 252, 240, 0.92), 0 0 28px rgba(255, 252, 240, 0.65);
+  }
+
+  [data-biome="forest"] {
+    color-scheme: dark;
+  }
+
+  /* Biome 3 (70–100%): Deep Coastal Dark-Frosted Glass over Ocean Waves */
+  [data-biome="ocean"] {
+    color-scheme: dark;
+    --kit-card: rgba(8, 20, 24, 0.76);
+    --kit-card-elev: rgba(12, 28, 34, 0.82);
+    --kit-glass-bg: rgba(8, 20, 24, 0.82);
+    --kit-border: rgba(132, 206, 200, 0.22);
+    --breather-halo: radial-gradient(ellipse at 50% 50%, rgba(6, 16, 22, 0.64) 0%, rgba(6, 16, 22, 0.28) 46%, transparent 72%);
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    color-scheme: dark light;
+    background-color: var(--kit-bg);
+    color: var(--kit-fg);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+    overscroll-behavior-y: none;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--kit-bg);
+    color: var(--kit-fg);
+    line-height: 1.5;
+    overflow-x: clip;
+    overscroll-behavior-y: none;
+  }
+
+  button,
+  a,
+  [role="tab"],
+  input,
+  select,
+  textarea {
+    touch-action: manipulation;
+  }
+
+  ::selection {
+    background-color: var(--kit-accent);
+    color: var(--kit-accent-fg);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--kit-accent);
+    outline-offset: 2px;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.font-serif-editorial {
+  font-family: var(--font-serif);
+}
+
+.font-mono-code {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Transparent Viewport Container Over Fixed NatureWorldCanvas */
+.organic-atmosphere {
+  position: relative;
+  background-color: transparent;
+  overflow-x: clip;
+}
+
+/* Biome-Adaptive Specular Frosted Glass over Living 3D Scenery (Compositor-Friendly) */
+.kit-card {
+  background-color: var(--kit-card);
+  background-image: linear-gradient(165deg, rgba(255, 255, 255, 0.065) 0%, rgba(255, 255, 255, 0) 48%);
+  backdrop-filter: blur(10px) saturate(1.22);
+  -webkit-backdrop-filter: blur(10px) saturate(1.22);
+  border: 1px solid var(--kit-border);
+  border-top-color: rgba(255, 255, 255, 0.28);
+  border-radius: var(--kit-radius);
+  box-shadow: var(--kit-shadow), inset 0 1px 0 var(--kit-inset-highlight);
+  transition: border-color 200ms ease, box-shadow 220ms ease;
+}
+
+.kit-card-interactive {
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), border-color 200ms ease, box-shadow 220ms ease;
+}
+
+.kit-card-interactive:hover {
+  border-color: rgba(229, 169, 60, 0.48);
+  border-top-color: rgba(255, 232, 165, 0.55);
+  box-shadow: 0 24px 56px rgba(3, 10, 8, 0.40), 0 0 0 1px rgba(229, 169, 60, 0.18), inset 0 1px 0 rgba(255, 245, 210, 0.35);
+  transform: translate3d(0, -2px, 0);
+}
+
+.kit-surface-elev {
+  background-color: var(--kit-card-elev);
+  border: 1px solid var(--kit-border);
+  border-top-color: rgba(255, 255, 255, 0.18);
+  border-radius: var(--kit-radius-sm);
+  transition: border-color 200ms ease, background-color 220ms ease;
+}
+
+.kit-glass {
+  background-color: var(--kit-card);
+  background-image: linear-gradient(165deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0) 48%);
+  backdrop-filter: blur(10px) saturate(1.22);
+  -webkit-backdrop-filter: blur(10px) saturate(1.22);
+  border: 1px solid var(--kit-border);
+  border-top-color: rgba(255, 255, 255, 0.28);
+  border-radius: var(--kit-radius);
+  box-shadow: var(--kit-shadow), inset 0 1px 0 var(--kit-inset-highlight);
+  transition: border-color 200ms ease;
+}
+
+.kit-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: var(--kit-radius-pill);
+  background: var(--kit-card);
+  border: 1px solid var(--kit-border);
+  color: var(--kit-fg);
+  font-size: 0.75rem;
+  transition: border-color 200ms ease, color 180ms ease;
+}
+
+/* Liquid Glass Chrome Bar (blur focused on fixed chrome & modals) */
+.kit-liquid-bar {
+  background-color: var(--kit-glass-bg);
+  backdrop-filter: blur(14px) saturate(135%);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  border: 1px solid var(--kit-border);
+  transition: border-color 200ms ease, background-color 220ms ease;
+}
+
+/* Touch-Optimized Organic Spring Button (Sunlight Amber / Gold-Moss) */
+.kit-spring-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background: linear-gradient(135deg, #E5A93C 0%, #C98A22 100%);
+  color: var(--kit-accent-fg);
+  border: 1px solid rgba(242, 239, 233, 0.28);
+  border-radius: calc(var(--kit-radius) * 0.72);
+  box-shadow: 0 10px 26px var(--kit-accent-glow), inset 0 1px 0 rgba(255, 250, 235, 0.38);
+  transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 220ms ease, filter 180ms ease;
+  cursor: pointer;
+}
+
+.kit-spring-btn:hover:not(:disabled) {
+  transform: translateY(-2px) scale(1.015);
+  filter: brightness(1.06);
+  box-shadow: 0 14px 34px rgba(229, 169, 60, 0.44);
+}
+
+.kit-spring-btn:active:not(:disabled) {
+  transform: scale(0.955, 0.94);
+}
+
+.kit-spring-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Tactile Spring Pill Chip */
+.kit-chip {
+  background-color: var(--kit-card-elev);
+  border: 1px solid var(--kit-border);
+  color: var(--kit-muted);
+  transition: transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1), border-color 180ms ease, background-color 180ms ease, color 180ms ease;
+  cursor: pointer;
+}
+
+.kit-chip:hover:not(:disabled) {
+  color: var(--kit-fg);
+  border-color: var(--kit-border-strong);
+  transform: translateY(-1px);
+}
+
+.kit-chip:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.kit-chip.is-active {
+  background-color: var(--kit-accent-soft);
+  border-color: var(--kit-accent);
+  color: var(--kit-fg);
+  box-shadow: 0 0 0 1px var(--kit-accent);
+}
+
+/* Standard Form Inputs (Biome-Adaptive Glass + Sage Border + Sunlight Focus) */
+.kit-input,
+.kit-select,
+.kit-textarea {
+  width: 100%;
+  background-color: var(--kit-input-bg);
+  color: var(--kit-fg);
+  border: 1px solid var(--kit-border);
+  border-radius: var(--kit-radius-sm);
+  padding: 0.625rem 0.875rem;
+  font-size: 0.875rem;
+  transition: border-color 180ms ease, box-shadow 180ms ease, background-color 280ms ease, color 280ms ease;
+}
+
+.kit-input::placeholder,
+.kit-textarea::placeholder {
+  color: var(--kit-muted);
+  opacity: 0.72;
+}
+
+.kit-input:focus,
+.kit-select:focus,
+.kit-textarea:focus {
+  outline: none;
+  border-color: var(--kit-accent);
+  box-shadow: 0 0 0 3px var(--kit-accent-soft);
+  background-color: var(--kit-input-focus-bg);
+}
+
+/* Floating Label Input Component */
+.kit-floating-field {
+  position: relative;
+}
+
+.kit-floating-input {
+  width: 100%;
+  background-color: var(--kit-input-bg);
+  color: var(--kit-fg);
+  border: 1px solid var(--kit-border);
+  border-radius: var(--kit-radius-sm);
+  padding: 1.35rem 2.25rem 0.5rem 0.875rem;
+  font-size: 0.875rem;
+  transition: border-color 180ms ease, box-shadow 180ms ease, background-color 280ms ease, color 280ms ease;
+}
+
+.kit-floating-input:focus {
+  outline: none;
+  border-color: var(--kit-accent);
+  box-shadow: 0 0 0 3px var(--kit-accent-soft);
+  background-color: var(--kit-input-focus-bg);
+}
+
+.kit-floating-label {
+  position: absolute;
+  left: 0.875rem;
+  top: 0.9rem;
+  font-size: 0.8rem;
+  color: var(--kit-muted);
+  pointer-events: none;
+  transform-origin: left top;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), color 180ms ease, font-size 180ms ease, top 180ms ease;
+}
+
+.kit-floating-input:focus + .kit-floating-label,
+.kit-floating-input:not(:placeholder-shown) + .kit-floating-label {
+  top: 0.38rem;
+  font-size: 0.65rem;
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--kit-accent);
+}
+
+/* Line mask with vertical breathing room so Instrument Serif ascenders/descenders never clip */
+.line-mask {
+  overflow: hidden;
+  display: block;
+  padding-top: 0.06em;
+  padding-bottom: 0.1em;
+}
+
+/* Dynamically mounted .reveal-card elements remain visible by default */
+.reveal-card {
+  opacity: 1;
+}
+
+.editorial-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  background: var(--kit-border-strong);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.editorial-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--kit-accent);
+  border: 2px solid var(--kit-fg);
+  box-shadow: 0 4px 14px var(--kit-accent-glow);
+  transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.editorial-range::-webkit-slider-thumb:hover {
+  transform: scale(1.18);
+}
+
+@keyframes kitSheetIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.kit-sheet-animate {
+  animation: kitSheetIn 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes panelEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.kit-panel-enter {
+  animation: panelEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Velocity lag driven smoothly via --scroll-vel-y CSS var in unified RAF (zero tween churn) */
+.velocity-card {
+  transform: translate3d(0, var(--scroll-vel-y, 0px), 0);
+  will-change: transform;
+}
+
+/* CSS preserve-3d depth & pinSpacing:false stacked card deck */
+.preserve-3d {
+  perspective: 1200px;
+  transform-style: preserve-3d;
+}
+
+.stack-card-item {
+  transform-style: preserve-3d;
+  transform-origin: center top;
+  will-change: transform, opacity;
+  transition: border-color 200ms ease;
+}
+
+[data-biome="meadow"] .stack-card-item {
+  background-color: rgba(244, 240, 232, 0.94);
+}
+
+[data-motion="calm"] .kit-card,
+[data-motion="calm"] .kit-card-interactive,
+[data-motion="calm"] .kit-spring-btn,
+[data-motion="calm"] .kit-chip,
+[data-motion="calm"] .kit-panel-enter,
+[data-motion="calm"] .kit-sheet-animate {
+  transition-duration: 0.01ms !important;
+  animation-duration: 0.01ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}
