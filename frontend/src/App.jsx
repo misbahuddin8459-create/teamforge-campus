@@ -492,15 +492,15 @@ function TeamForgeWorkspace() {
       for (const id of ['hero', 'story', 'profile', 'projects', 'matcher', 'roadmap', 'warroom']) {
         const el = document.getElementById(id)
         if (!el) continue
-        const notifySection = () => {
-          window.dispatchEvent(new CustomEvent('tf:section', { detail: id }))
-        }
         ScrollTrigger.create({
           trigger: el,
-          start: 'top 45%',
-          end: 'bottom 45%',
-          onEnter: notifySection,
-          onEnterBack: notifySection,
+          start: 'top 52%',
+          end: 'bottom 48%',
+          onToggle: (self) => {
+            if (self.isActive) {
+              window.dispatchEvent(new CustomEvent('tf:section', { detail: id }))
+            }
+          },
         })
       }
     }, rootRef)

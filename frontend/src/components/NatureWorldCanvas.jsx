@@ -428,6 +428,8 @@ export function NatureWorldCanvas({
         renderer.toneMappingExposure = 1.0
         renderer.shadowMap.enabled = true
         renderer.shadowMap.type = THREE.PCFShadowMap
+        renderer.shadowMap.autoUpdate = false
+        renderer.shadowMap.needsUpdate = true
 
         const fxHighInit = qualityRef.current === 'high'
         const dpr = fxHighInit ? Math.min(window.devicePixelRatio || 1, 1.25) : 1.0
@@ -444,7 +446,8 @@ export function NatureWorldCanvas({
         const debugExt = activeGl.getExtension('WEBGL_debug_renderer_info')
         const unmasked = debugExt ? String(activeGl.getParameter(debugExt.UNMASKED_RENDERER_WEBGL) || '') : rendererStr
         const isSoftwareRenderer = /SwiftShader|llvmpipe|Software Rasterizer/i.test(unmasked)
-        let adaptiveDowngradeInit = isSoftwareRenderer
+        const isLowPowerGpu = isSoftwareRenderer || /Intel.*(UHD|HD Graphics)/i.test(unmasked)
+        const adaptiveDowngradeInit = isLowPowerGpu
 
         useCanvasFallback = false
         onStatusMeta?.({
@@ -452,12 +455,19 @@ export function NatureWorldCanvas({
           isSoftwareRenderer,
           webglFailed: false,
           renderer: unmasked || rendererStr,
-          engine: isSoftwareRenderer ? 'WebGL (Software Fast)' : rawGl2 ? 'WebGL2 + N8AO + CSM' : 'WebGL',
+          engine: isSoftwareRenderer
+            ? 'WebGL (Software Fast)'
+            : isLowPowerGpu
+              ? 'WebGL2 (iGPU 60fps)'
+              : rawGl2
+                ? 'WebGL2 + N8AO + CSM'
+                : 'WebGL',
         })
         if (typeof window !== 'undefined') {
           window.__TF_PERF = {
             renderer: unmasked || rendererStr,
             isSoftwareRenderer,
+            isLowPowerGpu,
             fps: 60,
             frameMs: 16.6,
             adaptiveDowngrade: adaptiveDowngradeInit,
@@ -629,6 +639,7 @@ export function NatureWorldCanvas({
     let lastDprMode = qualityRef.current
     let avgFrameDt = 0.016
     let slowFrameStreak = 0
+    let frameCounter = 0
 
     const clamp01 = (v) => Math.max(0, Math.min(1, v))
     const smoothstep = (e0, e1, x) => {
@@ -667,20 +678,21 @@ export function NatureWorldCanvas({
       const rawDt = Math.max(0.001, (nowMs - lastFrameMs) * 0.001)
       const dt = Math.min(0.05, rawDt)
       lastFrameMs = nowMs
+      frameCounter += 1
 
-      // Fast adaptive FPS governor: if sustained frame time exceeds 22ms (< 45 FPS) for 10 frames,
+      // Fast adaptive FPS governor: if sustained frame time exceeds 21ms (< 48 FPS) for 8 frames,
       // bypass multi-pass N8AO/Bloom/SMAA postprocessing so scrolling stays locked near 60 FPS
       if (rawDt < 0.25) {
-        avgFrameDt = avgFrameDt * 0.85 + rawDt * 0.15
+        avgFrameDt = avgFrameDt * 0.80 + rawDt * 0.20
         if (typeof window !== 'undefined' && window.__TF_PERF) {
           window.__TF_PERF.fps = Math.round(1 / Math.max(0.004, avgFrameDt))
           window.__TF_PERF.frameMs = Number((avgFrameDt * 1000).toFixed(1))
           window.__TF_PERF.adaptiveDowngrade = adaptiveDowngrade
         }
         if (qualityRef.current === 'high' && !adaptiveDowngrade) {
-          if (avgFrameDt > 0.022) {
+          if (avgFrameDt > 0.021) {
             slowFrameStreak += 1
-            if (slowFrameStreak >= 10) {
+            if (slowFrameStreak >= 8) {
               adaptiveDowngrade = true
               syncSizes()
               onStatusMeta?.((prev) => ({
@@ -780,7 +792,12 @@ export function NatureWorldCanvas({
             cl.color.copy(csmSunColor)
             cl.intensity = sunIntensity / cascadeCount
           })
-          csm.update()
+          // Throttle shadow-map rasterization (every 3rd frame High, every 8th frame Fast/Lite) to slash GPU pass cost
+          const shadowStride = fxHigh ? 3 : 8
+          if (frameCounter % shadowStride === 0) {
+            csm.update()
+            renderer.shadowMap.needsUpdate = true
+          }
         }
 
         if (hemiLight && lanternLight) {
@@ -882,6 +899,11 @@ export function NatureWorldCanvas({
       }
 
       // Render Canvas 2D Overlay (Curl Noise Ribbons/Leaves, Boids Flock, Fireflies, Stag & Fallback)
+      // On Fast/Lite profile with active WebGL, update 2D overlay on even frames to cut CPU+GPU upload load in half
+      if (!useCanvasFallback && !contextLost && !fxHigh && frameCounter % 2 !== 0) {
+        rafId = requestAnimationFrame(tick)
+        return
+      }
       ctx2d.clearRect(0, 0, viewW, viewH)
 
       if (useCanvasFallback || contextLost) {
