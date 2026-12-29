@@ -4,9 +4,9 @@ import { CSM } from 'three/addons/csm/CSM.js'
 import { N8AOPass } from 'n8ao'
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
+import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
-import { FXAAShader } from 'three/addons/shaders/FXAAShader.js'
 import { loadWorldAssets } from '../world/assets'
 import { getWindGust } from '../utils/windPhysics'
 import { getNormalizedBiomeWeights } from '../constants/motionConfig'
@@ -175,7 +175,7 @@ export function NatureWorldCanvas({
     let composer = null
     let n8aoPass = null
     let bloomPass = null
-    let fxaaPass = null
+    let smaaPass = null
     let postPass = null
     let csm = null
     let worldAssets = null
@@ -324,7 +324,7 @@ export function NatureWorldCanvas({
         osReducedMotion,
         isSoftwareRenderer: false,
         webglFailed: false,
-        engine: rawGl2 ? 'WebGL2 + N8AO + CSM' : 'WebGL',
+        engine: rawGl2 ? 'WebGL2 + N8AO + SMAA + CSM' : 'WebGL',
       })
     }
 
@@ -365,7 +365,7 @@ export function NatureWorldCanvas({
         renderer.shadowMap.needsUpdate = true
 
         const fxHighInit = qualityRef.current === 'high'
-        const dpr = 1.0
+        const dpr = fxHighInit ? Math.min(window.devicePixelRatio || 1, 1.75) : 1.0
         renderer.setPixelRatio(dpr)
         renderer.setSize(viewW, viewH)
         renderer.domElement.style.width = '100%'
@@ -388,7 +388,7 @@ export function NatureWorldCanvas({
           isSoftwareRenderer,
           webglFailed: false,
           renderer: unmasked || rendererStr,
-          engine: isSoftwareRenderer ? 'WebGL (Software)' : rawGl2 ? 'WebGL2 + N8AO + CSM' : 'WebGL',
+          engine: isSoftwareRenderer ? 'WebGL (Software)' : rawGl2 ? 'WebGL2 + N8AO + SMAA + CSM' : 'WebGL',
         })
         if (typeof window !== 'undefined') {
           window.__TF_PERF = {
@@ -404,13 +404,13 @@ export function NatureWorldCanvas({
         worldAssets = loadWorldAssets(renderer)
         disposables.push(worldAssets)
 
-        // Cascaded Shadow Maps (2 practical cascades keep shadow fillrate 4x lighter for locked 60fps)
+        // Cascaded Shadow Maps (4 cascades High / 2 Lite, practical split scheme, throttled updates for 60fps)
         csm = new CSM({
-          maxFar: 44,
-          cascades: 2,
+          maxFar: 46,
+          cascades: fxHighInit ? 4 : 2,
           mode: 'practical',
           parent: scene,
-          shadowMapSize: fxHighInit ? 1024 : 512,
+          shadowMapSize: fxHighInit ? 768 : 512,
           lightDirection: sunDirUniform.value.clone().negate(),
           lightIntensity: 2.35,
           camera,
@@ -454,7 +454,7 @@ export function NatureWorldCanvas({
           disposables.push(mMat)
         })
 
-        // Post-Processing Order: N8AOPass (lean) -> UnrealBloomPass -> FXAA -> Grading/Dither -> OutputPass
+        // Post-Processing Order: N8AOPass -> UnrealBloomPass -> SMAAPass -> Grading/Dither -> OutputPass
         composer = new EffectComposer(renderer)
         composer.setPixelRatio(dpr)
         composer.setSize(viewW, viewH)
@@ -473,15 +473,14 @@ export function NatureWorldCanvas({
 
         bloomPass = new UnrealBloomPass(
           new THREE.Vector2(Math.max(64, Math.floor(viewW * 0.25)), Math.max(64, Math.floor(viewH * 0.25))),
-          0.24,
+          0.28,
           0.32,
           0.90
         )
         composer.addPass(bloomPass)
 
-        fxaaPass = new ShaderPass(FXAAShader)
-        fxaaPass.material.uniforms.resolution.value.set(1 / Math.max(1, viewW), 1 / Math.max(1, viewH))
-        composer.addPass(fxaaPass)
+        smaaPass = new SMAAPass()
+        composer.addPass(smaaPass)
 
         postPass = new ShaderPass(PostColorAndBlurShader)
         composer.addPass(postPass)
@@ -518,7 +517,7 @@ export function NatureWorldCanvas({
       viewW = window.innerWidth
       viewH = window.innerHeight
       const fxHigh = qualityRef.current === 'high' && !adaptiveDowngrade
-      const dpr = 1.0
+      const dpr = fxHigh ? Math.min(window.devicePixelRatio || 1, 1.75) : 1.0
       canvas.width = Math.max(1, viewW)
       canvas.height = Math.max(1, viewH)
       canvas.style.width = `${viewW}px`
@@ -539,9 +538,8 @@ export function NatureWorldCanvas({
       if (bloomPass) {
         bloomPass.enabled = fxHigh
       }
-      if (fxaaPass) {
-        fxaaPass.enabled = fxHigh
-        fxaaPass.material.uniforms.resolution.value.set(1 / Math.max(1, viewW), 1 / Math.max(1, viewH))
+      if (smaaPass) {
+        smaaPass.enabled = fxHigh
       }
       if (n8aoPass) {
         n8aoPass.enabled = fxHigh
@@ -1045,7 +1043,7 @@ export function NatureWorldCanvas({
         csm.dispose()
       }
       if (n8aoPass) n8aoPass.dispose()
-      if (fxaaPass) fxaaPass.dispose()
+      if (smaaPass) smaaPass.dispose()
       if (bloomPass) bloomPass.dispose()
       if (composer) composer.dispose()
       disposables.forEach((d) => {

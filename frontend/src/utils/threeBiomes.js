@@ -946,16 +946,16 @@ export function createLODInstancedMeadow(scene, sunDirUniform, windUniforms, dis
   disposables.push(grassMat)
 
   const tiles = []
-  // 4 foreground high-detail tiles (1,600 each = 6,400) + 4 far LOD tiles (800 each = 3,200) => 9,600 blades High / 4,800 Lite
+  // 4 foreground high-detail tiles (4,400 each = 17,600) + 4 far LOD tiles (2,000 each = 8,000) => 25,600 blades High / 8,000 Lite
   const tileConfigs = [
-    { x0: -22, x1: -11, z0: -4, z1: 8, maxCount: 1600, liteCount: 800, segments: 4 },
-    { x0: -11, x1: 0, z0: -4, z1: 8, maxCount: 1600, liteCount: 800, segments: 4 },
-    { x0: 0, x1: 11, z0: -4, z1: 8, maxCount: 1600, liteCount: 800, segments: 4 },
-    { x0: 11, x1: 22, z0: -4, z1: 8, maxCount: 1600, liteCount: 800, segments: 4 },
-    { x0: -24, x1: -12, z0: -20, z1: -4, maxCount: 800, liteCount: 400, segments: 2 },
-    { x0: -12, x1: 0, z0: -20, z1: -4, maxCount: 800, liteCount: 400, segments: 2 },
-    { x0: 0, x1: 12, z0: -20, z1: -4, maxCount: 800, liteCount: 400, segments: 2 },
-    { x0: 12, x1: 24, z0: -20, z1: -4, maxCount: 800, liteCount: 400, segments: 2 },
+    { x0: -22, x1: -11, z0: -4, z1: 8, maxCount: 4400, liteCount: 1200, segments: 4 },
+    { x0: -11, x1: 0, z0: -4, z1: 8, maxCount: 4400, liteCount: 1200, segments: 4 },
+    { x0: 0, x1: 11, z0: -4, z1: 8, maxCount: 4400, liteCount: 1200, segments: 4 },
+    { x0: 11, x1: 22, z0: -4, z1: 8, maxCount: 4400, liteCount: 1200, segments: 4 },
+    { x0: -24, x1: -12, z0: -20, z1: -4, maxCount: 2000, liteCount: 800, segments: 2 },
+    { x0: -12, x1: 0, z0: -20, z1: -4, maxCount: 2000, liteCount: 800, segments: 2 },
+    { x0: 0, x1: 12, z0: -20, z1: -4, maxCount: 2000, liteCount: 800, segments: 2 },
+    { x0: 12, x1: 24, z0: -20, z1: -4, maxCount: 2000, liteCount: 800, segments: 2 },
   ]
 
   const nearBase = buildBladeGeo(4, 0.112, 1.0)

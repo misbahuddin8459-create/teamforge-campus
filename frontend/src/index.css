@@ -171,6 +171,11 @@
   transition: border-color 200ms ease;
 }
 
+[data-biome="meadow"] .stack-card-item {
+  background-color: rgba(244, 240, 232, 0.94);
+  border-top-color: rgba(255, 255, 255, 0.88);
+}
+
 .kit-card-interactive {
   transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 200ms ease;
 }

@@ -11,7 +11,7 @@ import {
 // Build-time discovery of optional CC0 scanned assets placed under /public/assets/.
 // If absent, no network requests or 404 console errors are ever emitted; procedural PBR fallbacks run instead.
 const DISCOVERED_ASSETS = import.meta.glob(
-  '/public/assets/**/*.{hdr,jpg,jpeg,png,webp}',
+  '/public/assets/{hdri,textures}/**/*.{hdr,jpg,jpeg,png,webp}',
   { query: '?url', import: 'default', eager: true }
 ) as Record<string, string>
 
