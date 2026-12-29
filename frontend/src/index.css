@@ -78,10 +78,11 @@
   /* Biome 3 (70–100%): Deep Coastal Dark-Frosted Glass over Ocean Waves */
   [data-biome="ocean"] {
     color-scheme: dark;
-    --kit-card: rgba(8, 20, 24, 0.76);
-    --kit-card-elev: rgba(12, 28, 34, 0.82);
-    --kit-glass-bg: rgba(8, 20, 24, 0.82);
-    --kit-border: rgba(132, 206, 200, 0.22);
+    --kit-muted: #C2DCD6;
+    --kit-card: rgba(8, 20, 24, 0.80);
+    --kit-card-elev: rgba(12, 28, 34, 0.86);
+    --kit-glass-bg: rgba(8, 20, 24, 0.84);
+    --kit-border: rgba(132, 206, 200, 0.24);
     --breather-halo: radial-gradient(ellipse at 50% 50%, rgba(6, 16, 22, 0.64) 0%, rgba(6, 16, 22, 0.28) 46%, transparent 72%);
   }
 

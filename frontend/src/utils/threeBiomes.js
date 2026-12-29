@@ -1184,8 +1184,8 @@ const RADIAL_WATER_FRAG = `
 
     // Crisp lacy crest whitecaps + rhythmic sea-foam surf along cliff bases
     vec2 downwindUv = vec2(vWorldPos.x * 2.1 - u_time * 0.62, vWorldPos.z * 3.1);
-    float streakNoise = foamNoise(downwindUv) * 0.65 + foamNoise(downwindUv * 2.8 + 4.1) * 0.35;
-    float crestFoam = smoothstep(0.58, 0.92, vFold * 0.75 + vCrest * 0.34) * smoothstep(0.42, 0.78, streakNoise);
+    float streakNoise = foamNoise(downwindUv);
+    float crestFoam = smoothstep(0.56, 0.90, vFold * 0.75 + vCrest * 0.34) * smoothstep(0.36, 0.78, streakNoise);
 
     float cliffDist = min(abs(vWorldPos.x + 20.5), abs(vWorldPos.x - 21.5));
     float shoreZone = max(smoothstep(7.4, 2.8, cliffDist) * smoothstep(2.0, -10.0, vWorldPos.z), smoothstep(6.0, 10.2, vWorldPos.z));

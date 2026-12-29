@@ -821,6 +821,12 @@ export function NatureWorldCanvas({
           mm.uniforms.u_opacity.value = forestWeight
         })
 
+        if (n8aoPass && fxHigh) {
+          const isOceanSolo = oceanWeight > 0.72
+          n8aoPass.configuration.aoSamples = isOceanSolo ? 2 : 4
+          n8aoPass.configuration.denoiseSamples = isOceanSolo ? 2 : 3
+        }
+
         if (composer && postPass && fxHigh) {
           postPass.uniforms.u_time.value = t
           postPass.uniforms.u_scroll.value = scroll

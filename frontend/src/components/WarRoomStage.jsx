@@ -135,7 +135,10 @@ export function WarRoomStage({
       className="scroll-mt-20 py-24 bg-transparent text-[var(--kit-fg)] border-b border-[var(--kit-border)]"
     >
       <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="reveal-header flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-6 border-b border-[var(--kit-border)]">
+        <div
+          className="reveal-header flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-6 border-b border-[var(--kit-border)]"
+          style={{ textShadow: '0 2px 14px rgba(4, 10, 14, 0.86)' }}
+        >
           <div>
             <div className="font-mono-code text-xs uppercase tracking-[0.18em] text-[var(--kit-accent)] font-semibold mb-2">
               05 // Private Joined Squad Collaboration
