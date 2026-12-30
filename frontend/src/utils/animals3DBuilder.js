@@ -263,18 +263,22 @@ function build3DDeer(sharedUniforms, { isFawn = false } = {}, disposables) {
   tailPivot.add(new THREE.Mesh(tailGeo, bellyMat))
   bodyGroup.add(tailPivot)
 
-  // Articulated Muscular Neck -> Head -> Ears -> Antlers
+  // Muscular Neck seated cleanly into chest shoulder -> Head -> Ears -> Antlers
   const neckPivot = new THREE.Group()
-  neckPivot.position.set(0, 0.12, 0.36)
+  neckPivot.position.set(0, 0.06, 0.33)
   bodyGroup.add(neckPivot)
 
-  const neckGeo = new THREE.CylinderGeometry(0.095, 0.145, 0.52, 12)
+  const collarGeo = new THREE.SphereGeometry(0.18, 12, 10)
+  collarGeo.scale(0.92, 1.0, 1.05)
+  neckPivot.add(new THREE.Mesh(collarGeo, coatMat))
+
+  const neckGeo = new THREE.CylinderGeometry(0.092, 0.155, 0.54, 12)
   neckGeo.rotateX(0.32)
-  neckGeo.translate(0, 0.22, 0.09)
+  neckGeo.translate(0, 0.23, 0.09)
   neckPivot.add(new THREE.Mesh(neckGeo, coatMat))
 
   const headPivot = new THREE.Group()
-  headPivot.position.set(0, 0.45, 0.16)
+  headPivot.position.set(0, 0.46, 0.16)
   neckPivot.add(headPivot)
 
   const craniumGeo = new THREE.SphereGeometry(0.12, 14, 12)
@@ -347,7 +351,7 @@ function build3DDeer(sharedUniforms, { isFawn = false } = {}, disposables) {
   bodyGroup.add(fl.hipPivot, fr.hipPivot, bl.hipPivot, br.hipPivot)
 
   root.scale.setScalar(scale)
-  disposables.push(torsoGeo, tailGeo, neckGeo, craniumGeo, muzzleGeo, noseGeo, eyeGeo, earGeo, ...antlerParts)
+  disposables.push(torsoGeo, tailGeo, collarGeo, neckGeo, craniumGeo, muzzleGeo, noseGeo, eyeGeo, earGeo, ...antlerParts)
 
   return {
     root,
@@ -595,18 +599,57 @@ function build3DSquirrel(sharedUniforms, disposables) {
     disposables.push(eye.geometry)
   })
 
-  // Fluffy S-curved Plume Tail
+  // Seamless Single-Piece Lofted S-Curve Plume Tail
   const tailPivot = new THREE.Group()
-  tailPivot.position.set(0, 0.04, -0.16)
+  tailPivot.position.set(0, 0.03, -0.15)
   bodyGroup.add(tailPivot)
-  const tailLowGeo = new THREE.SphereGeometry(0.085, 12, 10)
-  tailLowGeo.scale(0.75, 1.65, 0.85)
-  tailLowGeo.translate(0, 0.12, -0.06)
-  tailPivot.add(new THREE.Mesh(tailLowGeo, coatMat))
-  const tailTopGeo = new THREE.SphereGeometry(0.105, 12, 10)
-  tailTopGeo.scale(0.85, 1.35, 1.1)
-  tailTopGeo.translate(0, 0.28, -0.01)
-  tailPivot.add(new THREE.Mesh(tailTopGeo, coatMat))
+  const tailCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0.0, 0.0),
+    new THREE.Vector3(0, 0.13, -0.09),
+    new THREE.Vector3(0, 0.28, -0.05),
+    new THREE.Vector3(0, 0.35, 0.05),
+    new THREE.Vector3(0, 0.30, 0.11),
+  ])
+  const tSegs = 20
+  const tRads = 12
+  const tPts = tailCurve.getPoints(tSegs)
+  const tPos = []
+  const tUvs = []
+  const tIdx = []
+  const sideVec = new THREE.Vector3()
+  const axisX = new THREE.Vector3(1, 0, 0)
+  for (let i = 0; i <= tSegs; i += 1) {
+    const s = i / tSegs
+    const p = tPts[i]
+    const tg = tailCurve.getTangent(s).normalize()
+    sideVec.crossVectors(tg, axisX).normalize()
+    const rad = 0.030 + Math.sin(Math.pow(s, 0.65) * Math.PI) * 0.052
+    for (let j = 0; j <= tRads; j += 1) {
+      const th = (j / tRads) * Math.PI * 2
+      tPos.push(
+        p.x + Math.cos(th) * rad * 0.72,
+        p.y + sideVec.y * Math.sin(th) * rad,
+        p.z + sideVec.z * Math.sin(th) * rad
+      )
+      tUvs.push(s, j / tRads)
+    }
+  }
+  const tStride = tRads + 1
+  for (let i = 0; i < tSegs; i += 1) {
+    for (let j = 0; j < tRads; j += 1) {
+      const a = i * tStride + j
+      const b = a + 1
+      const c = (i + 1) * tStride + j
+      const d = c + 1
+      tIdx.push(a, c, b, b, c, d)
+    }
+  }
+  const plumeTailGeo = new THREE.BufferGeometry()
+  plumeTailGeo.setAttribute('position', new THREE.Float32BufferAttribute(tPos, 3))
+  plumeTailGeo.setAttribute('uv', new THREE.Float32BufferAttribute(tUvs, 2))
+  plumeTailGeo.setIndex(tIdx)
+  plumeTailGeo.computeVertexNormals()
+  tailPivot.add(new THREE.Mesh(plumeTailGeo, coatMat))
 
   // Front paws + acorn held in paws
   const pawGeo = new THREE.SphereGeometry(0.032, 8, 8)
@@ -629,8 +672,8 @@ function build3DSquirrel(sharedUniforms, disposables) {
   br.hipPivot.position.set(0.075, -0.04, -0.09)
   bodyGroup.add(bl.hipPivot, br.hipPivot)
 
-  root.scale.setScalar(1.32)
-  disposables.push(torsoGeo, headGeo, earGeo, tailLowGeo, tailTopGeo, pawGeo, acornGeo)
+  root.scale.setScalar(1.36)
+  disposables.push(torsoGeo, headGeo, earGeo, plumeTailGeo, pawGeo, acornGeo)
 
   return {
     root,
@@ -789,7 +832,7 @@ export function createSkeletalAnimals3D(scene, disposables) {
     u_fogColor: { value: new THREE.Color('#B4A476') },
     u_fogDensity: { value: 0.0085 },
   })
-  const meadowUniforms = makeUniformSet('#FFF5E4', '#FFE090', 0.44)
+  const meadowUniforms = makeUniformSet('#E4D2B8', '#FFD878', 0.38)
   const forestUniforms = makeUniformSet('#AECFC0', '#5CE0AA', 0.52)
 
   // Soft Ground AO Disc Texture
@@ -1087,26 +1130,25 @@ export function createSkeletalAnimals3D(scene, disposables) {
     sq.legs.br.hipPivot.rotation.x = liftY > 0.05 ? Math.sin(t * 18.0) * 0.6 : 0
   }
 
-  // Update Giant Panda (walk between bamboo -> sit up on haunches eating bamboo!)
+  // Update Giant Panda (sit up munching green bamboo -> walk calmly between clumps!)
   const updatePanda = (panda, t, dt) => {
     const cyc = (t * 0.055) % 1.0
-    const walkA = cyc < 0.30
-    const sitMid = cyc >= 0.30 && cyc < 0.65
-    const walkB = cyc >= 0.65 && cyc < 0.92
-    const dir = cyc < 0.65 ? 1 : -1
+    const sitFirst = cyc < 0.46
+    const walkA = cyc >= 0.46 && cyc < 0.72
+    const walkB = cyc >= 0.72
+    const dir = cyc < 0.72 ? 1 : -1
 
-    let px = -3.65
-    if (walkA) px = -4.25 + (cyc / 0.30) * 1.55
-    else if (sitMid) px = -2.70
-    else if (walkB) px = -2.70 - ((cyc - 0.65) / 0.27) * 1.55
-    else px = -4.25
+    let px = -3.85
+    if (sitFirst) px = -3.85
+    else if (walkA) px = -3.85 + ((cyc - 0.46) / 0.26) * 1.45
+    else px = -2.40 - ((cyc - 0.72) / 0.28) * 1.45
 
-    const walking = (walkA || walkB) ? 1.0 : 0.0
+    const walking = !sitFirst ? 1.0 : 0.0
     animateQuadrupedWalk(panda.legs, t * 4.4, walking, bounce)
-    const sitPitch = walking < 0.5 ? -0.45 : 0.0
-    steerYawAndPlace(panda, px, -9.85, dir, walking < 0.5 ? 0.55 : 0.1, dt, walking < 0.5 ? -0.08 : bounce.y, sitPitch)
+    const sitPitch = sitFirst ? -0.45 : 0.0
+    steerYawAndPlace(panda, px, -9.85, dir, sitFirst ? 0.55 : 0.1, dt, sitFirst ? -0.08 : bounce.y, sitPitch)
 
-    if (walking < 0.5) {
+    if (sitFirst) {
       panda.legs.fl.hipPivot.rotation.x = -0.82 + Math.sin(t * 3.8) * 0.18
       panda.legs.fr.hipPivot.rotation.x = -0.70 + Math.cos(t * 2.5) * 0.12
       panda.legs.bl.hipPivot.rotation.x = -0.55
@@ -1138,10 +1180,10 @@ export function createSkeletalAnimals3D(scene, disposables) {
 
     if (mVis > 0.015) {
       meadowUniforms.u_opacity.value = mVis
-      updateDeer(mStag, mFawn, t, dt, -0.8, 4.4, 0.85, 0.45, 2.0)
-      updateFox(mFox, t, dt, -1.8, 4.4, 2.45, 6.0)
-      updateRabbit(mRabbit, t, dt, -2.6, 1.8, 3.65, 1.2, mouseWorldX)
-      updateSquirrel(mSquirrel, t, dt, -3.5, -1.4, 2.35, 3.5)
+      updateDeer(mStag, mFawn, t, dt, -0.4, 4.2, 0.85, 0.45, 2.0)
+      updateFox(mFox, t, dt, -2.1, 2.2, 1.35, 3.5)
+      updateRabbit(mRabbit, t, dt, -1.8, 1.5, 1.75, 1.2, mouseWorldX)
+      updateSquirrel(mSquirrel, t, dt, -3.4, -1.3, 2.15, 3.5)
     }
     meadowRoots.forEach((r) => {
       r.visible = mVis > 0.015
@@ -1155,9 +1197,9 @@ export function createSkeletalAnimals3D(scene, disposables) {
       forestUniforms.u_opacity.value = fVis
       updatePanda(fPanda, t, dt)
       updateDeer(fStag, fFawn, t, dt, 0.8, 4.4, -10.3, -9.15, 4.5)
-      updateFox(fFox, t, dt, -3.2, 0.8, -7.45, 2.2)
-      updateRabbit(fRabbit, t, dt, -2.2, 1.4, -8.65, 7.5, mouseWorldX)
-      updateSquirrel(fSquirrel, t, dt, 1.4, 3.5, -7.85, 1.5)
+      updateFox(fFox, t, dt, -1.4, 1.8, -7.25, 2.2)
+      updateRabbit(fRabbit, t, dt, -2.2, 1.2, -8.55, 7.5, mouseWorldX)
+      updateSquirrel(fSquirrel, t, dt, 1.4, 3.3, -7.75, 1.5)
     }
     forestRoots.forEach((r) => {
       r.visible = fVis > 0.015

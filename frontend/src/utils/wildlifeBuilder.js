@@ -556,12 +556,12 @@ function createLivingButterflies(scene, isHigh, disposables) {
   const wingGeo = new THREE.ShapeGeometry(wingShape, 6)
   disposables.push(wingGeo)
 
-  const palettes = ['#F2A23C', '#56C4F0', '#F2DF68', '#E56E42']
+  const palettes = ['#FF8E1C', '#24B4FF', '#F2DF38', '#E55A32']
   const mats = palettes.map((hex) => {
     const m = new THREE.MeshBasicMaterial({
       color: new THREE.Color(hex),
       transparent: true,
-      opacity: 0.92,
+      opacity: 0.94,
       depthWrite: false,
       side: THREE.DoubleSide,
     })
@@ -577,7 +577,7 @@ function createLivingButterflies(scene, isHigh, disposables) {
     leftWing.scale.x = -1
     const rightWing = new THREE.Mesh(wingGeo, mat)
     group.add(leftWing, rightWing)
-    group.scale.setScalar(0.55 + (i % 4) * 0.14)
+    group.scale.setScalar(0.84 + (i % 4) * 0.18)
     group.renderOrder = 24
     group.visible = false
     scene.add(group)
