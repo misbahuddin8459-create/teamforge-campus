@@ -691,8 +691,8 @@ export function drawDetailedBird(ctx, b, t, isDaylight, alpha) {
 // FULL WORLD WILDLIFE PLACEMENT (SPECIES-SPECIFIC MOTION + ENLARGED MARINE LIFE)
 // ============================================================================
 export function createBiomeWildlife(scene, renderer, disposables, isHigh = true) {
-  // Biome 1 & 2: Actual Skeletal 3D Articulated Land Animals + Flapping 3D Butterflies
-  const landAnimals3D = createSkeletalAnimals3D(scene, disposables)
+  // Biome 1 & 2: Actual Skeletal 3D Articulated NatGeo Wildlife Rigs + Flapping Butterflies
+  const landAnimals3D = createSkeletalAnimals3D(scene, disposables, renderer)
   const butterflies = createLivingButterflies(scene, isHigh, disposables)
 
   // Biome 3: True 3D Boids Shoal, Sun Shafts, Breathing Sea Turtle & Breaching Dolphins

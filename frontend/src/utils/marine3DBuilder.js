@@ -267,8 +267,10 @@ function buildSculptedFishGeometry() {
         buf.pos.push(px, py, z)
       }
 
-      const skinV = Math.abs(Math.cos(theta * 0.5))
-      buf.uv.push(s, 1.0 - skinV)
+      const skinV = s < 0.78
+        ? Math.max(0.24, Math.min(0.75, 0.49 + (py / 0.42) * 0.50))
+        : Math.max(0.12, Math.min(0.86, 0.47 + (py / 0.56) * 0.72))
+      buf.uv.push(s, skinV)
       buf.finType.push(0.0)
     }
   }
@@ -284,27 +286,27 @@ function buildSculptedFishGeometry() {
     }
   }
 
-  // Swept Pelagic Dorsal Fin Crest
+  // Swept Pelagic Dorsal Fin Crest mapped to NatGeo turquoise dorsal rays
   appendQuadStripFin(buf, [
-    { base: [0, 0.165, 0.26], top: [0, 0.215, 0.19], vBase: 0.06, vTop: 0.02 },
-    { base: [0, 0.185, 0.14], top: [0, 0.270, 0.04], vBase: 0.06, vTop: 0.01 },
-    { base: [0, 0.175, 0.01], top: [0, 0.240, -0.07], vBase: 0.06, vTop: 0.02 },
-    { base: [0, 0.140, -0.11], top: [0, 0.185, -0.18], vBase: 0.06, vTop: 0.02 },
-    { base: [0, 0.085, -0.23], top: [0, 0.110, -0.28], vBase: 0.06, vTop: 0.03 },
+    { base: [0, 0.165, 0.26], top: [0, 0.215, 0.19], vBase: 0.72, vTop: 0.94 },
+    { base: [0, 0.185, 0.14], top: [0, 0.270, 0.04], vBase: 0.72, vTop: 0.96 },
+    { base: [0, 0.175, 0.01], top: [0, 0.240, -0.07], vBase: 0.70, vTop: 0.88 },
+    { base: [0, 0.140, -0.11], top: [0, 0.185, -0.18], vBase: 0.68, vTop: 0.82 },
+    { base: [0, 0.085, -0.23], top: [0, 0.110, -0.28], vBase: 0.66, vTop: 0.76 },
   ], 3.0)
 
-  // Ventral Anal Fin
+  // Ventral Anal Fin mapped to NatGeo lower fin rays
   appendQuadStripFin(buf, [
-    { base: [0, -0.12, -0.04], top: [0, -0.21, -0.12], vBase: 0.85, vTop: 0.96 },
-    { base: [0, -0.09, -0.16], top: [0, -0.15, -0.24], vBase: 0.85, vTop: 0.96 },
-    { base: [0, -0.06, -0.27], top: [0, -0.08, -0.32], vBase: 0.85, vTop: 0.96 },
+    { base: [0, -0.12, -0.04], top: [0, -0.21, -0.12], vBase: 0.26, vTop: 0.14 },
+    { base: [0, -0.09, -0.16], top: [0, -0.15, -0.24], vBase: 0.28, vTop: 0.16 },
+    { base: [0, -0.06, -0.27], top: [0, -0.08, -0.32], vBase: 0.30, vTop: 0.20 },
   ], 3.0)
 
-  // Swept Pectoral Fins
+  // Swept Pectoral Fins mapped to NatGeo pectoral rays
   const leftPec = [
-    { base: [-0.082, -0.02, 0.26], top: [-0.15, -0.04, 0.19], vBase: 0.50, vTop: 0.18 },
-    { base: [-0.092, -0.04, 0.21], top: [-0.26, -0.09, 0.05], vBase: 0.52, vTop: 0.15 },
-    { base: [-0.084, -0.06, 0.16], top: [-0.17, -0.11, 0.01], vBase: 0.55, vTop: 0.22 },
+    { base: [-0.082, -0.02, 0.26], top: [-0.15, -0.04, 0.19], vBase: 0.44, vTop: 0.48 },
+    { base: [-0.092, -0.04, 0.21], top: [-0.26, -0.09, 0.05], vBase: 0.42, vTop: 0.46 },
+    { base: [-0.084, -0.06, 0.16], top: [-0.17, -0.11, 0.01], vBase: 0.40, vTop: 0.44 },
   ]
   const rightPec = leftPec.map((p) => ({
     base: [-p.base[0], p.base[1], p.base[2]],
@@ -390,8 +392,9 @@ function buildSculptedDolphinGeometry() {
       } else {
         buf.pos.push(px, py, z)
       }
-      const skinV = Math.abs(Math.cos(theta * 0.5))
-      buf.uv.push(s, 1.0 - skinV)
+      const vSpineCenter = 0.88 - 0.16 * s - 0.58 * s * s
+      const skinV = Math.max(0.06, Math.min(0.95, vSpineCenter + Math.cos(theta) * 0.085))
+      buf.uv.push(Math.min(0.97, s * 0.94 + 0.03), skinV)
       buf.finType.push(0.0)
     }
   }
@@ -408,16 +411,16 @@ function buildSculptedDolphinGeometry() {
   }
 
   appendQuadStripFin(buf, [
-    { base: [0, 0.24, 0.22], top: [0, 0.32, 0.08], vBase: 0.1, vTop: 0.02 },
-    { base: [0, 0.25, 0.06], top: [0, 0.51, -0.14], vBase: 0.1, vTop: 0.02 },
-    { base: [0, 0.22, -0.08], top: [0, 0.34, -0.22], vBase: 0.1, vTop: 0.04 },
-    { base: [0, 0.17, -0.22], top: [0, 0.19, -0.28], vBase: 0.1, vTop: 0.05 },
+    { base: [0, 0.24, 0.22], top: [0, 0.32, 0.08], vBase: 0.68, vTop: 0.78 },
+    { base: [0, 0.25, 0.06], top: [0, 0.51, -0.14], vBase: 0.66, vTop: 0.82 },
+    { base: [0, 0.22, -0.08], top: [0, 0.34, -0.22], vBase: 0.62, vTop: 0.76 },
+    { base: [0, 0.17, -0.22], top: [0, 0.19, -0.28], vBase: 0.58, vTop: 0.68 },
   ], 3.0)
 
   const leftFlip = [
-    { base: [-0.21, -0.08, 0.44], top: [-0.30, -0.14, 0.30], vBase: 0.45, vTop: 0.2 },
-    { base: [-0.23, -0.11, 0.32], top: [-0.46, -0.22, 0.08], vBase: 0.45, vTop: 0.2 },
-    { base: [-0.20, -0.13, 0.18], top: [-0.32, -0.20, 0.02], vBase: 0.45, vTop: 0.2 },
+    { base: [-0.21, -0.08, 0.44], top: [-0.30, -0.14, 0.30], vBase: 0.66, vTop: 0.58 },
+    { base: [-0.23, -0.11, 0.32], top: [-0.46, -0.22, 0.08], vBase: 0.64, vTop: 0.54 },
+    { base: [-0.20, -0.13, 0.18], top: [-0.32, -0.20, 0.02], vBase: 0.62, vTop: 0.56 },
   ]
   const rightFlip = leftFlip.map((p) => ({
     base: [-p.base[0], p.base[1], p.base[2]],
@@ -616,13 +619,26 @@ export function createMarine3DEcosystem(scene, isHigh, disposables) {
   const dolphinGeo = buildSculptedDolphinGeometry()
   disposables.push(fishGeo, dolphinGeo)
 
-  const fishSkins = {
-    dorado: createProceduralFishSkin('dorado', disposables),
-    tuna: createProceduralFishSkin('tuna', disposables),
-    snapper: createProceduralFishSkin('snapper', disposables),
+  const texLoader = new THREE.TextureLoader()
+  const loadNatGeoUV = (url) => {
+    const tex = texLoader.load(url, (loaded) => {
+      loaded.needsUpdate = true
+    })
+    tex.colorSpace = THREE.SRGBColorSpace
+    tex.wrapS = THREE.ClampToEdgeWrapping
+    tex.wrapT = THREE.ClampToEdgeWrapping
+    disposables.push(tex)
+    return tex
   }
-  const dolphinSkin = createDolphinSkinTexture(disposables)
-  const turtleShellTex = createTurtleShellTexture(disposables)
+
+  const fishSkins = {
+    dorado: loadNatGeoUV('/assets/wildlife/fish_uv.png'),
+    snapper: loadNatGeoUV('/assets/wildlife/fish_gold_uv.png'),
+    tuna: createProceduralFishSkin('tuna', disposables),
+  }
+  const dolphinSkin = loadNatGeoUV('/assets/wildlife/dolphin_uv.png')
+  const turtleShellTex = loadNatGeoUV('/assets/wildlife/turtle_shell_uv.png')
+  const turtleFlipperTex = loadNatGeoUV('/assets/wildlife/turtle_flipper_uv.png')
 
   const createFishShaderMat = (skinTex, specPower = 36.0, specIntensity = 0.96) => {
     const mat = new THREE.ShaderMaterial({
@@ -758,26 +774,6 @@ export function createMarine3DEcosystem(scene, isHigh, disposables) {
   const turtleRoot = new THREE.Group()
   turtleRoot.renderOrder = 4
   turtleRoot.visible = false
-
-  const turtleSkinC = document.createElement('canvas')
-  turtleSkinC.width = 64
-  turtleSkinC.height = 64
-  const turtleSkinCtx = turtleSkinC.getContext('2d')
-  const tg = turtleSkinCtx.createLinearGradient(0, 0, 0, 64)
-  tg.addColorStop(0, '#62723C')
-  tg.addColorStop(0.5, '#8A9652')
-  tg.addColorStop(1, '#CEBA76')
-  turtleSkinCtx.fillStyle = tg
-  turtleSkinCtx.fillRect(0, 0, 64, 64)
-  turtleSkinCtx.fillStyle = 'rgba(40, 46, 20, 0.45)'
-  for (let i = 0; i < 18; i += 1) {
-    turtleSkinCtx.beginPath()
-    turtleSkinCtx.arc((i * 19) % 58 + 3, (i * 23) % 58 + 3, 2.5, 0, Math.PI * 2)
-    turtleSkinCtx.fill()
-  }
-  const turtleFlipperTex = new THREE.CanvasTexture(turtleSkinC)
-  turtleFlipperTex.colorSpace = THREE.SRGBColorSpace
-  disposables.push(turtleFlipperTex)
 
   const createTurtleShaderMat = (tex, specPower = 28.0) => {
     const mat = new THREE.ShaderMaterial({
