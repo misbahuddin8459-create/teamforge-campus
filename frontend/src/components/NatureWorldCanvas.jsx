@@ -822,7 +822,11 @@ export function NatureWorldCanvas({
         }
 
         if (wildlifeSetup) {
-          wildlifeSetup.update(t, weights, fogExp, camera.position)
+          wildlifeSetup.update(t, weights, fogExp, camera.position, dt, {
+            mouseX: smoothMouseX,
+            mouseY: smoothMouseY,
+            velMag,
+          })
         }
 
         mistMaterials.forEach((mm) => {

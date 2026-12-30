@@ -242,14 +242,24 @@ function createAnimalCard(
   })
 
   const mesh = new THREE.Mesh(geo, mat)
-  mesh.scale.x = facing
+  mesh.scale.x = headSide
   mesh.renderOrder = renderOrder
   mesh.frustumCulled = false
   disposables.push(geo, mat)
 
   const root = new THREE.Group()
   root.add(mesh)
-  return { root, mesh, mat, speciesKey, baseWidth: width, baseHeight: height }
+  const initYaw = facing < 0 ? Math.PI - 0.14 : 0.14
+  root.rotation.y = initYaw
+  return { root, mesh, mat, speciesKey, baseWidth: width, baseHeight: height, yaw: initYaw }
+}
+
+function updateCardHeading(card, dir, alertGlance, dt) {
+  const baseYaw = dir >= 0 ? 0.16 : Math.PI - 0.16
+  const targetYaw = baseYaw + (dir >= 0 ? alertGlance : -alertGlance)
+  const step = Math.min(1.0, Math.max(0.05, dt * 7.5))
+  card.yaw += (targetYaw - card.yaw) * step
+  card.root.rotation.y = card.yaw
 }
 
 // ============================================================================
@@ -307,12 +317,12 @@ function evalFawnSkip(t, minX, maxX, cycleSec = 21.0, phaseOffset = 0) {
     const legB = Math.abs(cyc - 0.70)
     if (legA < 0.045) {
       const p = (cyc - (0.18 - 0.045)) / 0.09
-      pronkLift = Math.sin(p * Math.PI) * 0.28
-      pronkPitch = Math.cos(p * Math.PI) * 0.11 * base.dir
+      pronkLift = Math.sin(p * Math.PI) * 0.30
+      pronkPitch = Math.cos(p * Math.PI) * 0.14
     } else if (legB < 0.045) {
       const p = (cyc - (0.70 - 0.045)) / 0.09
-      pronkLift = Math.sin(p * Math.PI) * 0.26
-      pronkPitch = Math.cos(p * Math.PI) * 0.11 * base.dir
+      pronkLift = Math.sin(p * Math.PI) * 0.28
+      pronkPitch = Math.cos(p * Math.PI) * 0.14
     }
   }
   return { ...base, pronkLift, pronkPitch }
@@ -388,7 +398,7 @@ function evalRabbitHop(t, minX, maxX, cycleSec = 14.0, phaseOffset = 0) {
     normX = res.normX
     liftY = res.liftY
     squash = res.squash
-    pitch = -res.pitch
+    pitch = res.pitch
     dir = -1
   } else {
     normX = 0.0
@@ -529,6 +539,89 @@ function evalFoxProwlPounce(t, minX, maxX, cycleSec = 17.5, phaseOffset = 0) {
     headDip,
     tailWhip,
   }
+}
+
+// 6. Living 3D Flapping Butterflies for Meadow & Forest Ecosystems
+function createLivingButterflies(scene, isHigh, disposables) {
+  const count = isHigh ? 22 : 12
+  const wingShape = new THREE.Shape()
+  wingShape.moveTo(0, 0)
+  wingShape.quadraticCurveTo(0.085, 0.09, 0.11, 0.03)
+  wingShape.quadraticCurveTo(0.095, -0.02, 0.055, -0.045)
+  wingShape.quadraticCurveTo(0.08, -0.09, 0.03, -0.105)
+  wingShape.lineTo(0, -0.02)
+  wingShape.closePath()
+
+  const wingGeo = new THREE.ShapeGeometry(wingShape, 6)
+  disposables.push(wingGeo)
+
+  const palettes = ['#F2A23C', '#56C4F0', '#F2DF68', '#E56E42']
+  const mats = palettes.map((hex) => {
+    const m = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(hex),
+      transparent: true,
+      opacity: 0.92,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    })
+    disposables.push(m)
+    return m
+  })
+
+  const butterflies = []
+  for (let i = 0; i < count; i += 1) {
+    const group = new THREE.Group()
+    const mat = mats[i % mats.length]
+    const leftWing = new THREE.Mesh(wingGeo, mat)
+    leftWing.scale.x = -1
+    const rightWing = new THREE.Mesh(wingGeo, mat)
+    group.add(leftWing, rightWing)
+    group.scale.setScalar(0.55 + (i % 4) * 0.14)
+    group.renderOrder = 24
+    group.visible = false
+    scene.add(group)
+
+    butterflies.push({
+      group,
+      leftWing,
+      rightWing,
+      mat,
+      baseX: -4.8 + ((i * 1.73) % 9.6),
+      baseZ: i % 2 === 0 ? 1.0 + (i % 5) * 0.58 : -8.5 + (i % 4) * 0.85,
+      inForest: i % 2 !== 0,
+      phase: i * 1.9,
+      flapSpeed: 18.0 + (i % 5) * 2.4,
+      wanderSpeed: 0.52 + (i % 4) * 0.14,
+    })
+  }
+
+  const update = (t, meadowVis, forestVis, mouseX = 0.5) => {
+    const mWorldX = (mouseX - 0.5) * 8.0
+    butterflies.forEach((b) => {
+      const vis = b.inForest ? forestVis : meadowVis
+      b.group.visible = vis > 0.05
+      if (vis <= 0.05) return
+
+      const u = t * b.wanderSpeed + b.phase
+      const x = b.baseX + Math.sin(u * 1.3) * 1.45 + Math.cos(u * 0.7) * 0.65 + (mWorldX - b.baseX) * 0.06
+      const z = b.baseZ + Math.cos(u * 1.1) * 0.95
+      const groundY = meadowGroundHeight(x, z - 4)
+      const flutterY = groundY + 0.55 + Math.sin(u * 2.2) * 0.34 + Math.cos(t * 4.5 + b.phase) * 0.09
+
+      const dx = Math.cos(u * 1.3) * 1.3 * 1.45
+      const dz = -Math.sin(u * 1.1) * 1.1 * 0.95
+      b.group.position.set(x, flutterY, z)
+      b.group.rotation.y = Math.atan2(dx, dz)
+      b.group.rotation.x = 0.48 + Math.sin(t * 3.0 + b.phase) * 0.18
+
+      const flap = Math.sin(t * b.flapSpeed + b.phase) * 1.12
+      b.leftWing.rotation.y = -flap
+      b.rightWing.rotation.y = flap
+      b.mat.opacity = Math.min(0.92, vis * 0.95)
+    })
+  }
+
+  return { update }
 }
 
 // ============================================================================
@@ -743,8 +836,9 @@ export function createBiomeWildlife(scene, renderer, disposables, isHigh = true)
   attachGroundShadow(forestSquirrel, 0.70, 0.54, -0.05)
   scene.add(forestSquirrel.root)
 
-  // --- BIOME 3: REAL 3D ANIMATED MARINE ECOSYSTEM (Fishes, Sea Turtle & Dolphins) ---
+  // --- BIOME 3: REAL 3D ANIMATED MARINE ECOSYSTEM (Boids Fish, Sea Turtle & Dolphins) ---
   const marine3D = createMarine3DEcosystem(scene, isHigh, disposables)
+  const butterflies = createLivingButterflies(scene, isHigh, disposables)
   const fallbackCamPos = new THREE.Vector3(0.15, 4.0, 11.0)
 
   const meadowCards = [meadowStag, meadowFawn, meadowRabbit, meadowSquirrel, meadowFox]
@@ -755,7 +849,9 @@ export function createBiomeWildlife(scene, renderer, disposables, isHigh = true)
   const tintForest = new THREE.Color('#A8CBB8')
   const rimForest = new THREE.Color('#42A880')
 
-  const update = (t, weights, fogExp, cameraPos = fallbackCamPos) => {
+  const update = (t, weights, fogExp, cameraPos = fallbackCamPos, dtRaw = 0.016, interaction = {}) => {
+    const dt = Math.min(0.05, Math.max(0.005, dtRaw))
+    const mouseWorldX = ((interaction.mouseX ?? 0.5) - 0.5) * 9.0
     const mVis = Math.min(1, weights.meadow * 1.18)
     const fVis = Math.min(1, weights.forest * 1.2)
     const oVis = Math.min(1, weights.ocean * 1.2)
@@ -763,54 +859,58 @@ export function createBiomeWildlife(scene, renderer, disposables, isHigh = true)
     const fogDen = fogExp?.density ?? 0.012
 
     // ------------------------------------------------------------------------
-    // BIOME 1: SPECIES-SPECIFIC MEADOW LOCOMOTION
+    // BIOME 1: REACTIVE SPECIES-SPECIFIC MEADOW LOCOMOTION + SMOOTH 3D YAW TURNS
     // ------------------------------------------------------------------------
     if (mVis > 0.015) {
-      // Stag: stately walk, head-up scan, deep grazing antlers
+      // Stag: stately stride, alert head-up scan toward camera, deep meadow grazing
       const stagP = evalDeerRegal(t, -0.5, 4.8, 26.0, 2.0)
       meadowStag.root.position.set(stagP.x, meadowGroundHeight(stagP.x, 0.75 - 4) + 0.03, 0.75)
-      meadowStag.mesh.scale.x = orientScale('deer', stagP.dir)
+      updateCardHeading(meadowStag, stagP.dir, stagP.earTwitch * 0.25, dt)
       meadowStag.mat.uniforms.u_walkCycle.value = t * 6.0
       meadowStag.mat.uniforms.u_walkAmp.value = stagP.isWalking * 0.88
       meadowStag.mat.uniforms.u_headDip.value = stagP.grazeMix
       meadowStag.mat.uniforms.u_earTwitch.value = stagP.earTwitch
 
-      // Fawn: brisk step + occasional playful 4-leg pronk hop
+      // Fawn: brisk step + joyful 4-leg pronk spring hops
       const fawnP = evalFawnSkip(t, -1.6, 3.2, 21.0, 6.5)
       meadowFawn.root.position.set(fawnP.x, meadowGroundHeight(fawnP.x, 0.35 - 4) + 0.04 + fawnP.pronkLift, 0.35)
-      meadowFawn.mesh.scale.x = orientScale('fawn', fawnP.dir)
+      updateCardHeading(meadowFawn, fawnP.dir, fawnP.earTwitch * 0.28, dt)
       meadowFawn.mesh.rotation.z = fawnP.pronkPitch
       meadowFawn.mat.uniforms.u_walkCycle.value = t * 7.2
       meadowFawn.mat.uniforms.u_walkAmp.value = fawnP.isWalking * 0.94
       meadowFawn.mat.uniforms.u_headDip.value = fawnP.grazeMix * 0.82
       meadowFawn.mat.uniforms.u_earTwitch.value = fawnP.earTwitch
 
-      // Rabbit: true coil -> high parabolic bound -> cushion land -> upright ear twitch freeze
-      const rabP = evalRabbitHop(t, -3.3, 1.8, 14.0, 1.2)
+      // Rabbit: cursor-alert ears & discrete coil-bound-squash hops
+      const rabCurX = meadowRabbit.root.position.x || -1.2
+      const rabSpook = Math.abs(mouseWorldX - rabCurX) < 1.65
+      const rabP = evalRabbitHop(t * (rabSpook ? 1.28 : 1.0), -3.3, 1.8, 14.0, 1.2)
       const rabZ = 3.75
       meadowRabbit.root.position.set(rabP.x, meadowGroundHeight(rabP.x, rabZ - 4) + 0.09 + rabP.liftY, rabZ)
-      meadowRabbit.mesh.scale.x = orientScale('rabbit', rabP.dir)
+      updateCardHeading(meadowRabbit, rabP.dir, (rabP.earTwitch > 0.4 || rabSpook) ? 0.32 : 0.04, dt)
       meadowRabbit.mesh.rotation.z = rabP.pitch
       meadowRabbit.mat.uniforms.u_bodySquash.value = rabP.squash
-      meadowRabbit.mat.uniforms.u_earTwitch.value = rabP.earTwitch
+      meadowRabbit.mat.uniforms.u_earTwitch.value = Math.max(rabP.earTwitch, rabSpook ? 1.2 : 0.0)
       meadowRabbit.mat.uniforms.u_headDip.value = rabP.noseNibble
       if (meadowRabbit.shadowMat) {
         meadowRabbit.shadowMat.opacity = 0.65 * Math.max(0.28, 1 - rabP.liftY * 1.4) * mVis
       }
 
-      // Squirrel: fast staccato darts + rapid 15 Hz acorn nibbling + bushy tail whip
-      const sqP = evalSquirrelDart(t, -5.2, -2.8, 11.5, 4.0)
+      // Squirrel: fast staccato darts + cursor-reactive tail whip & 15 Hz acorn nibbles
+      const sqCurX = meadowSquirrel.root.position.x || -4.0
+      const sqSpook = Math.abs(mouseWorldX - sqCurX) < 1.75
+      const sqP = evalSquirrelDart(t * (sqSpook ? 1.22 : 1.0), -5.2, -2.8, 11.5, 4.0)
       meadowSquirrel.root.position.set(sqP.x, meadowGroundHeight(sqP.x, 2.45 - 4) + 0.15 + sqP.dartHop, 2.45)
-      meadowSquirrel.mesh.scale.x = orientScale('squirrel', sqP.dir)
+      updateCardHeading(meadowSquirrel, sqP.dir, sqP.nibble > 0.1 ? 0.25 : 0.0, dt)
       meadowSquirrel.mat.uniforms.u_headDip.value = sqP.nibble
-      meadowSquirrel.mat.uniforms.u_tailWhip.value = sqP.tailWhip
+      meadowSquirrel.mat.uniforms.u_tailWhip.value = Math.max(sqP.tailWhip, sqSpook ? 1.35 : 0.0)
       meadowSquirrel.mat.uniforms.u_bodySquash.value = sqP.squash
 
       // Red Fox: fluid trotting prowl -> stealth stalk crouch -> high spring pounce arc
       const foxP = evalFoxProwlPounce(t, -1.8, 4.6, 17.5, 9.0)
       const foxZ = 2.45
       meadowFox.root.position.set(foxP.x, meadowGroundHeight(foxP.x, foxZ - 4) + 0.07 + foxP.liftY, foxZ)
-      meadowFox.mesh.scale.x = orientScale('fox', foxP.dir)
+      updateCardHeading(meadowFox, foxP.dir, foxP.tailWhip * 0.20, dt)
       meadowFox.mesh.rotation.z = foxP.pitch
       meadowFox.mat.uniforms.u_walkCycle.value = t * 8.2
       meadowFox.mat.uniforms.u_walkAmp.value = foxP.walkAmp
@@ -832,17 +932,32 @@ export function createBiomeWildlife(scene, renderer, disposables, isHigh = true)
     })
 
     // ------------------------------------------------------------------------
-    // BIOME 2: SPECIES-SPECIFIC MISTY FOREST WILDLIFE
+    // BIOME 2: MOVING PANDA + MISTY FOREST WILDLIFE + FLUTTERING BUTTERFLIES
     // ------------------------------------------------------------------------
     if (fVis > 0.015) {
-      // Giant Panda: heavy rhythmic hip sway pulling & chomping bamboo + ear wiggle
-      forestPanda.root.rotation.z = Math.sin(t * 1.45) * 0.055
-      forestPanda.mat.uniforms.u_headDip.value = (0.5 + 0.5 * Math.sin(t * 4.2)) * 0.26
-      forestPanda.mat.uniforms.u_earTwitch.value = Math.max(0, Math.sin(t * 1.2)) * 0.7
+      // Giant Panda: strolls gently between bamboo clumps, sits down to pull & chomp, looks toward viewer
+      const pCyc = ((t * 0.055) % 1.0)
+      const pWalk = pCyc < 0.35 || (pCyc > 0.55 && pCyc < 0.90)
+      const pDir = pCyc < 0.5 ? 1 : -1
+      const px = pCyc < 0.35
+        ? -4.1 + (pCyc / 0.35) * 1.45
+        : pCyc < 0.55
+          ? -2.65
+          : pCyc < 0.90
+            ? -2.65 - ((pCyc - 0.55) / 0.35) * 1.45
+            : -4.1
+      forestPanda.root.position.set(px, meadowGroundHeight(px, -9.95 - 4) + 0.06, -9.95)
+      updateCardHeading(forestPanda, pDir, pWalk ? 0.10 : 0.45 * Math.sin(t * 0.9), dt)
+      forestPanda.root.rotation.z = pWalk ? Math.sin(t * 3.8) * 0.05 : Math.sin(t * 1.5) * 0.04
+      forestPanda.mat.uniforms.u_walkCycle.value = t * 4.2
+      forestPanda.mat.uniforms.u_walkAmp.value = pWalk ? 0.62 : 0.0
+      forestPanda.mat.uniforms.u_bodySquash.value = pWalk ? 0.0 : 0.24
+      forestPanda.mat.uniforms.u_headDip.value = pWalk ? 0.05 : (0.5 + 0.5 * Math.sin(t * 4.2)) * 0.28
+      forestPanda.mat.uniforms.u_earTwitch.value = Math.max(0, Math.sin(t * 1.3)) * 0.75
 
       const fStagP = evalDeerRegal(t, 1.2, 4.5, 24.0, 3.0)
       forestStag.root.position.set(fStagP.x, meadowGroundHeight(fStagP.x, -10.4 - 4) + 0.06, -10.4)
-      forestStag.mesh.scale.x = orientScale('deer', fStagP.dir)
+      updateCardHeading(forestStag, fStagP.dir, fStagP.earTwitch * 0.24, dt)
       forestStag.mat.uniforms.u_walkCycle.value = t * 5.8
       forestStag.mat.uniforms.u_walkAmp.value = fStagP.isWalking * 0.85
       forestStag.mat.uniforms.u_headDip.value = fStagP.grazeMix
@@ -850,7 +965,7 @@ export function createBiomeWildlife(scene, renderer, disposables, isHigh = true)
 
       const fFawnP = evalFawnSkip(t, 0.4, 3.2, 20.0, 11.0)
       forestFawn.root.position.set(fFawnP.x, meadowGroundHeight(fFawnP.x, -9.15 - 4) + 0.06 + fFawnP.pronkLift, -9.15)
-      forestFawn.mesh.scale.x = orientScale('fawn', fFawnP.dir)
+      updateCardHeading(forestFawn, fFawnP.dir, fFawnP.earTwitch * 0.25, dt)
       forestFawn.mesh.rotation.z = fFawnP.pronkPitch
       forestFawn.mat.uniforms.u_walkCycle.value = t * 6.8
       forestFawn.mat.uniforms.u_walkAmp.value = fFawnP.isWalking * 0.9
@@ -859,7 +974,7 @@ export function createBiomeWildlife(scene, renderer, disposables, isHigh = true)
       const fFoxP = evalFoxProwlPounce(t, -3.4, 0.4, 17.0, 5.2)
       const ffZ = -7.35
       forestFox.root.position.set(fFoxP.x, meadowGroundHeight(fFoxP.x, ffZ - 4) + 0.05 + fFoxP.liftY, ffZ)
-      forestFox.mesh.scale.x = orientScale('fox', fFoxP.dir)
+      updateCardHeading(forestFox, fFoxP.dir, fFoxP.tailWhip * 0.18, dt)
       forestFox.mesh.rotation.z = fFoxP.pitch
       forestFox.mat.uniforms.u_walkCycle.value = t * 7.8
       forestFox.mat.uniforms.u_walkAmp.value = fFoxP.walkAmp
@@ -869,7 +984,7 @@ export function createBiomeWildlife(scene, renderer, disposables, isHigh = true)
       const fRabP = evalRabbitHop(t, -2.2, 1.3, 13.5, 8.0)
       const frZ = -8.65
       forestRabbit.root.position.set(fRabP.x, meadowGroundHeight(fRabP.x, frZ - 4) + 0.06 + fRabP.liftY, frZ)
-      forestRabbit.mesh.scale.x = orientScale('rabbit', fRabP.dir)
+      updateCardHeading(forestRabbit, fRabP.dir, fRabP.earTwitch * 0.28, dt)
       forestRabbit.mesh.rotation.z = fRabP.pitch
       forestRabbit.mat.uniforms.u_bodySquash.value = fRabP.squash
       forestRabbit.mat.uniforms.u_earTwitch.value = fRabP.earTwitch
@@ -877,7 +992,7 @@ export function createBiomeWildlife(scene, renderer, disposables, isHigh = true)
 
       const fSqP = evalSquirrelDart(t, 1.6, 3.6, 12.0, 1.5)
       forestSquirrel.root.position.set(fSqP.x, meadowGroundHeight(fSqP.x, -7.85 - 4) + 0.14 + fSqP.dartHop, -7.85)
-      forestSquirrel.mesh.scale.x = orientScale('squirrel', fSqP.dir)
+      updateCardHeading(forestSquirrel, fSqP.dir, fSqP.nibble > 0.1 ? 0.24 : 0.0, dt)
       forestSquirrel.mat.uniforms.u_headDip.value = fSqP.nibble
       forestSquirrel.mat.uniforms.u_tailWhip.value = fSqP.tailWhip
     }
@@ -894,10 +1009,12 @@ export function createBiomeWildlife(scene, renderer, disposables, isHigh = true)
       if (card.shadowMat) card.shadowMat.opacity = 0.68 * fVis
     })
 
+    butterflies.update(t, mVis, fVis, interaction.mouseX ?? 0.5)
+
     // ------------------------------------------------------------------------
-    // BIOME 3: REAL 3D SCHOOLING FISHES, SEA TURTLE & BREACHING DOLPHINS
+    // BIOME 3: REAL 3D BOIDS SHOAL, SUN SHAFTS, TURTLE BREATHS & DOLPHINS
     // ------------------------------------------------------------------------
-    marine3D.update(t, oVis, cameraPos, fogExp)
+    marine3D.update(t, oVis, cameraPos, fogExp, dt, interaction)
   }
 
   return { update }
@@ -951,13 +1068,13 @@ export function drawCanvas2DWildlife(ctx, w, h, t, meadowWeight, forestWeight, o
     drawItem(imgs.squirrel, sqP.x, groundY - 4 - sqP.dartHop * 65, 98, orientScale('squirrel', sqP.dir), landVis, 0, sqP.squash)
 
     const rabP = evalRabbitHop(t, w * 0.24, w * 0.48, 14.0, 1.2)
-    drawItem(imgs.rabbit, rabP.x, groundY - rabP.liftY * 90, 90, orientScale('rabbit', rabP.dir), landVis, -rabP.pitch, rabP.squash)
+    drawItem(imgs.rabbit, rabP.x, groundY - rabP.liftY * 90, 90, orientScale('rabbit', rabP.dir), landVis, -rabP.pitch * rabP.dir, rabP.squash)
 
     const stagP = evalDeerRegal(t, w * 0.60, w * 0.86, 26.0, 2.0)
     drawItem(imgs.deer, stagP.x, groundY, 215, orientScale('deer', stagP.dir), landVis)
 
     const fawnP = evalFawnSkip(t, w * 0.54, w * 0.78, 21.0, 6.5)
-    drawItem(imgs.fawn, fawnP.x, groundY - fawnP.pronkLift * 65, 145, orientScale('fawn', fawnP.dir), landVis, -fawnP.pronkPitch)
+    drawItem(imgs.fawn, fawnP.x, groundY - fawnP.pronkLift * 65, 145, orientScale('fawn', fawnP.dir), landVis, -fawnP.pronkPitch * fawnP.dir)
 
     const foxP = evalFoxProwlPounce(t, w * 0.66, w * 0.94, 17.5, 9.0)
     drawItem(imgs.fox, foxP.x, groundY + 4 - foxP.liftY * 75, 108, orientScale('fox', foxP.dir), landVis * 0.94, -foxP.pitch, foxP.squash)
