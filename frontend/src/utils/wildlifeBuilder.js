@@ -556,7 +556,7 @@ function createLivingButterflies(scene, isHigh, disposables) {
   const wingGeo = new THREE.ShapeGeometry(wingShape, 6)
   disposables.push(wingGeo)
 
-  const palettes = ['#FF8E1C', '#24B4FF', '#F2DF38', '#E55A32']
+  const palettes = ['#EA5412', '#1878F0', '#E8B81A', '#C93A18']
   const mats = palettes.map((hex) => {
     const m = new THREE.MeshBasicMaterial({
       color: new THREE.Color(hex),

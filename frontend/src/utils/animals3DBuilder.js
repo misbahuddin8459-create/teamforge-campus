@@ -396,8 +396,13 @@ function build3DFox(sharedUniforms, disposables) {
   neckPivot.position.set(0, 0.08, 0.30)
   bodyGroup.add(neckPivot)
 
+  const foxNeckGeo = new THREE.CylinderGeometry(0.082, 0.125, 0.24, 12)
+  foxNeckGeo.rotateX(0.58)
+  foxNeckGeo.translate(0, 0.06, 0.04)
+  neckPivot.add(new THREE.Mesh(foxNeckGeo, coatMat))
+
   const headPivot = new THREE.Group()
-  headPivot.position.set(0, 0.14, 0.11)
+  headPivot.position.set(0, 0.13, 0.10)
   neckPivot.add(headPivot)
 
   const skullGeo = new THREE.SphereGeometry(0.11, 12, 10)
@@ -458,7 +463,7 @@ function build3DFox(sharedUniforms, disposables) {
   bodyGroup.add(fl.hipPivot, fr.hipPivot, bl.hipPivot, br.hipPivot)
 
   root.scale.setScalar(1.18)
-  disposables.push(torsoGeo, bibGeo, skullGeo, snoutGeo, noseGeo, earGeo, eyeGeo, tailBodyGeo, tailTipGeo)
+  disposables.push(torsoGeo, bibGeo, foxNeckGeo, skullGeo, snoutGeo, noseGeo, earGeo, eyeGeo, tailBodyGeo, tailTipGeo)
 
   return {
     root,
