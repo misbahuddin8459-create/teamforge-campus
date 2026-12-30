@@ -1166,11 +1166,15 @@ const RADIAL_WATER_FRAG = `
     float fresnel = F0 + (1.0 - F0) * pow(1.0 - NdotV, 4.6);
     vec3 skyReflect = sampleCoastalSky(R);
 
-    // Cook-Torrance GGX Sun Glitter BRDF
-    float roughness = mix(0.075, 0.22, vFold * 0.65);
+    // Cook-Torrance GGX Sun Glitter BRDF (rich shimmer on swells without foreground blowout)
+    float roughness = mix(0.085, 0.24, vFold * 0.65);
     float D = ggxNormalDist(NdotH, roughness);
     float G = smithG(NdotV, NdotL, roughness);
-    vec3 glitter = vec3(0.98, 0.65, 0.24) * ((D * G * fresnel) / max(0.04, 4.0 * NdotV * NdotL)) * 1.45;
+    float nearGlareSoft = smoothstep(5.5, 18.5, vRadialDist);
+    vec3 glitter = min(
+      vec3(0.72, 0.45, 0.16),
+      vec3(0.98, 0.65, 0.24) * ((D * G * fresnel) / max(0.04, 4.0 * NdotV * NdotL)) * (0.55 + 0.72 * nearGlareSoft)
+    );
 
     // Deep linear-space Jerlov coastal optical water (rich abyss indigo -> translucent emerald swells)
     float opticalDepth = clamp(vRadialDist * 0.055 + (1.0 - vCrest) * 0.76, 0.0, 2.5);
@@ -1201,7 +1205,7 @@ const RADIAL_WATER_FRAG = `
     // Physically grounded foreground optical clarity: looking downward near the boat/shore reveals
     // submerged 3D schooling fish & sea turtle through shimmering emerald Fresnel waves & foam
     float nearClarity = smoothstep(23.0, 6.5, vRadialDist) * smoothstep(0.18, 0.62, NdotV);
-    float nearSurfaceAlpha = clamp(fresnel * 1.18 + 0.24 + totalFoam * 0.92 + length(glitter) * 0.45, 0.28, 0.98);
+    float nearSurfaceAlpha = clamp(fresnel * 1.08 + 0.22 + totalFoam * 0.85 + length(glitter) * 0.22, 0.24, 0.90);
     float surfAlpha = mix(1.0, nearSurfaceAlpha, nearClarity) * u_opacity;
 
     gl_FragColor = vec4(col, surfAlpha);

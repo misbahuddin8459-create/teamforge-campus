@@ -220,11 +220,28 @@ function appendQuadStripFin(buf, spineProfilePoints, finTypeId, isDoubleSided = 
   }
 }
 
+function smoothLoftSeamNormals(geo, slices, radial) {
+  geo.computeVertexNormals()
+  const norm = geo.attributes.normal
+  const stride = radial + 1
+  for (let i = 0; i <= slices; i += 1) {
+    const a = i * stride
+    const b = a + radial
+    const nx = norm.getX(a) + norm.getX(b)
+    const ny = norm.getY(a) + norm.getY(b)
+    const nz = norm.getZ(a) + norm.getZ(b)
+    const len = Math.hypot(nx, ny, nz) || 1
+    norm.setXYZ(a, nx / len, ny / len, nz / len)
+    norm.setXYZ(b, nx / len, ny / len, nz / len)
+  }
+  norm.needsUpdate = true
+}
+
 // Parametric sculpted 3D anatomical fish (+Z forward snout, -Z forked tail!)
 function buildSculptedFishGeometry() {
   const buf = { pos: [], uv: [], idx: [], finType: [] }
-  const slices = 30
-  const radial = 18
+  const slices = 38
+  const radial = 26
 
   // 1. Fusiform body loft + deeply forked lunate crescent tail fin
   for (let i = 0; i <= slices; i += 1) {
@@ -290,13 +307,13 @@ function buildSculptedFishGeometry() {
     }
   }
 
-  // 2. Swept Dorsal Fin Crest (on top spine, finType = 3)
+  // 2. Sleek Swept Pelagic Dorsal Fin Crest (on top spine, finType = 3)
   const dorsalPts = [
-    { base: [0, 0.175, 0.30], top: [0, 0.23, 0.24], vBase: 0.08, vTop: 0.02 },
-    { base: [0, 0.195, 0.18], top: [0, 0.34, 0.08], vBase: 0.08, vTop: 0.01 },
-    { base: [0, 0.185, 0.04], top: [0, 0.29, -0.05], vBase: 0.08, vTop: 0.02 },
-    { base: [0, 0.145, -0.10], top: [0, 0.22, -0.17], vBase: 0.08, vTop: 0.03 },
-    { base: [0, 0.085, -0.24], top: [0, 0.125, -0.29], vBase: 0.08, vTop: 0.04 },
+    { base: [0, 0.165, 0.26], top: [0, 0.215, 0.19], vBase: 0.06, vTop: 0.02 },
+    { base: [0, 0.185, 0.14], top: [0, 0.275, 0.04], vBase: 0.06, vTop: 0.01 },
+    { base: [0, 0.175, 0.01], top: [0, 0.245, -0.07], vBase: 0.06, vTop: 0.02 },
+    { base: [0, 0.140, -0.11], top: [0, 0.190, -0.18], vBase: 0.06, vTop: 0.02 },
+    { base: [0, 0.085, -0.23], top: [0, 0.115, -0.28], vBase: 0.06, vTop: 0.03 },
   ]
   appendQuadStripFin(buf, dorsalPts, 3.0)
 
@@ -348,15 +365,15 @@ function buildSculptedFishGeometry() {
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(buf.uv, 2))
   geo.setAttribute('a_finType', new THREE.Float32BufferAttribute(buf.finType, 1))
   geo.setIndex(buf.idx)
-  geo.computeVertexNormals()
+  smoothLoftSeamNormals(geo, slices, radial)
   return geo
 }
 
 // Sculpted 3D Bottlenose Dolphin (+Z forward rostrum, -Z horizontal tail flukes)
 function buildSculptedDolphinGeometry() {
   const buf = { pos: [], uv: [], idx: [], finType: [] }
-  const slices = 34
-  const radial = 20
+  const slices = 42
+  const radial = 28
 
   for (let i = 0; i <= slices; i += 1) {
     const s = i / slices // 0.0 (snout tip) -> 1.0 (fluke tip)
@@ -448,7 +465,7 @@ function buildSculptedDolphinGeometry() {
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(buf.uv, 2))
   geo.setAttribute('a_finType', new THREE.Float32BufferAttribute(buf.finType, 1))
   geo.setIndex(buf.idx)
-  geo.computeVertexNormals()
+  smoothLoftSeamNormals(geo, slices, radial)
   return geo
 }
 
@@ -674,13 +691,14 @@ export function createMarine3DEcosystem(scene, isHigh, disposables) {
       mat,
       schoolIdx: i % 2,
       memberOffset: (i / totalFish) * Math.PI * 2,
-      phase: i * 1.37,
-      speed: (i % 2 === 0 ? 0.34 : 0.28) + (i % 3) * 0.025,
-      radiusX: i % 2 === 0 ? 4.4 + (i % 3) * 0.55 : 3.2 + (i % 4) * 0.45,
-      radiusZ: i % 2 === 0 ? 2.8 + (i % 3) * 0.35 : 2.1 + (i % 3) * 0.4,
-      centerZ: i % 2 === 0 ? 0.35 : -1.35,
-      depthY: -1.68 - (i % 4) * 0.07,
-      jumper: i === 0 || i === 4 || i === 8,
+      phase: i * 1.43,
+      speed: (i % 2 === 0 ? 0.34 : 0.28) + (i % 3) * 0.02,
+      centerX: i % 2 === 0 ? -0.95 : -0.45,
+      radiusX: i % 2 === 0 ? 3.55 + (i % 3) * 0.35 : 2.65 + (i % 3) * 0.35,
+      radiusZ: i % 2 === 0 ? 1.85 + (i % 2) * 0.35 : 1.35 + (i % 2) * 0.30,
+      centerZ: i % 2 === 0 ? 0.95 : -0.35,
+      depthY: -1.70 - (i % 3) * 0.11,
+      jumper: i === 0 || i === 5,
     })
   }
 
@@ -732,8 +750,8 @@ export function createMarine3DEcosystem(scene, isHigh, disposables) {
   disposables.push(splashTex, splashGeo)
 
   const dolphins = [
-    { scale: 1.48, dir: 1, z: 0.15, minX: -4.6, maxX: 3.6, period: 5.4, phase: 0.5, peak: 2.35 },
-    { scale: 1.18, dir: -1, z: -2.0, minX: -3.2, maxX: 4.8, period: 6.2, phase: 2.8, peak: 2.05 },
+    { scale: 1.38, dir: 1, z: -1.95, minX: -4.2, maxX: 2.2, period: 5.4, phase: 0.5, peak: 2.48 },
+    { scale: 1.12, dir: -1, z: -3.45, minX: -2.8, maxX: 3.8, period: 6.2, phase: 2.8, peak: 2.18 },
   ].map((cfg, idx) => {
     const mesh = new THREE.Mesh(dolphinGeo, dolphinMats[idx])
     mesh.scale.setScalar(cfg.scale)
@@ -890,12 +908,12 @@ export function createMarine3DEcosystem(scene, isHigh, disposables) {
     let x = 0
     let z = 0
     if (f.schoolIdx === 0) {
-      // Smooth wide Figure-8 foreground loop!
-      x = Math.sin(ang) * f.radiusX
+      // Smooth wide Figure-8 foreground loop cleanly inside emerald left-center channel
+      x = f.centerX + Math.sin(ang) * f.radiusX
       z = f.centerZ + Math.sin(ang * 2.0) * f.radiusZ * 0.55
     } else {
       // Graceful counter-rotating coastal oval current
-      x = -Math.cos(ang) * f.radiusX
+      x = f.centerX - Math.cos(ang) * f.radiusX
       z = f.centerZ + Math.sin(ang) * f.radiusZ
     }
     let y = f.depthY + Math.sin(timeVal * 1.45 + f.phase) * 0.09
@@ -984,11 +1002,11 @@ export function createMarine3DEcosystem(scene, isHigh, disposables) {
           d.spMat.opacity = Math.sin(splashLife * Math.PI) * 0.85 * oceanVis
         }
       } else {
-        // Swimming gracefully underwater right beneath foreground swells between jumps
+        // Swimming gracefully underwater along midground channel between leaps (zero fish overlap)
         const sw = (u - 0.72) / 0.28
         const nx = endX + (startX - endX) * sw
-        const nz = d.z + 1.35
-        const ny = -1.96 + Math.sin(t * 2.2 + d.phase) * 0.08
+        const nz = d.z - 0.65
+        const ny = -1.86 + Math.sin(t * 2.2 + d.phase) * 0.07
         curPos.set(nx, ny, nz)
         nextPos.set(nx + (startX - endX) * 0.05, ny, nz)
         d.mesh.position.copy(curPos)
@@ -1004,16 +1022,16 @@ export function createMarine3DEcosystem(scene, isHigh, disposables) {
       d.mat.uniforms.u_fogDensity.value = fogDen * 0.6
     })
 
-    // 3. Update 3D Articulated Flapping Sea Turtle
+    // 3. Update 3D Articulated Flapping Sea Turtle (centered in clear emerald foreground window)
     turtleRoot.visible = show
     if (show) {
       const tu = t * 0.14
-      const tx = Math.sin(tu) * 3.6
-      const tz = 1.05 + Math.cos(tu * 2.0) * 1.05
-      const ty = -1.66 + Math.sin(t * 2.0) * 0.07
+      const tx = -0.65 + Math.sin(tu) * 2.35
+      const tz = 0.85 + Math.cos(tu * 2.0) * 0.85
+      const ty = -1.66 + Math.sin(t * 2.0) * 0.06
 
-      const txNext = Math.sin(tu + 0.06) * 3.6
-      const tzNext = 1.05 + Math.cos((tu + 0.06) * 2.0) * 1.05
+      const txNext = -0.65 + Math.sin(tu + 0.06) * 2.35
+      const tzNext = 0.85 + Math.cos((tu + 0.06) * 2.0) * 0.85
       curPos.set(tx, ty, tz)
       nextPos.set(txNext, ty, tzNext)
       turtleRoot.position.copy(curPos)
