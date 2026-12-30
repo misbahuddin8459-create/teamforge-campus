@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { meadowGroundHeight } from './threeBiomes'
+import { createMarine3DEcosystem } from './marine3DBuilder'
 
 // ============================================================================
 // HIGH-DEFINITION ANIMATED WILDLIFE SYSTEM (LAND + OCEAN MARINE ECOSYSTEM)
@@ -595,7 +596,7 @@ export function drawDetailedBird(ctx, b, t, isDaylight, alpha) {
 // ============================================================================
 // FULL WORLD WILDLIFE PLACEMENT (SPECIES-SPECIFIC MOTION + ENLARGED MARINE LIFE)
 // ============================================================================
-export function createBiomeWildlife(scene, renderer, disposables) {
+export function createBiomeWildlife(scene, renderer, disposables, isHigh = true) {
   const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy() || 4)
   const loader = new THREE.TextureLoader()
 
@@ -606,10 +607,6 @@ export function createBiomeWildlife(scene, renderer, disposables) {
     squirrel: loadWildlifeTexture(loader, WILDLIFE_URLS.squirrel, maxAniso, disposables),
     panda: loadWildlifeTexture(loader, WILDLIFE_URLS.panda, maxAniso, disposables),
     fox: loadWildlifeTexture(loader, WILDLIFE_URLS.fox, maxAniso, disposables),
-    dolphin: loadWildlifeTexture(loader, WILDLIFE_URLS.dolphin, maxAniso, disposables),
-    fish: loadWildlifeTexture(loader, WILDLIFE_URLS.fish, maxAniso, disposables),
-    fishGold: loadWildlifeTexture(loader, WILDLIFE_URLS.fishGold, maxAniso, disposables),
-    turtle: loadWildlifeTexture(loader, WILDLIFE_URLS.turtle, maxAniso, disposables),
   }
 
   // Soft Ground AO Shadow Disc
@@ -627,24 +624,6 @@ export function createBiomeWildlife(scene, renderer, disposables) {
   const aoGeo = new THREE.PlaneGeometry(1.4, 0.6)
   aoGeo.rotateX(-Math.PI / 2)
   disposables.push(aoTex, aoGeo)
-
-  // Seafoam Splash Ring Texture for leaping dolphins
-  const spC = document.createElement('canvas')
-  spC.width = 128
-  spC.height = 128
-  const spCtx = spC.getContext('2d')
-  const spGrad = spCtx.createRadialGradient(64, 64, 24, 64, 64, 62)
-  spGrad.addColorStop(0, 'rgba(240, 252, 252, 0.0)')
-  spGrad.addColorStop(0.45, 'rgba(225, 248, 246, 0.28)')
-  spGrad.addColorStop(0.70, 'rgba(255, 255, 255, 0.92)')
-  spGrad.addColorStop(0.84, 'rgba(218, 244, 246, 0.45)')
-  spGrad.addColorStop(1, 'rgba(235, 250, 248, 0.0)')
-  spCtx.fillStyle = spGrad
-  spCtx.fillRect(0, 0, 128, 128)
-  const splashTex = new THREE.CanvasTexture(spC)
-  const splashGeo = new THREE.PlaneGeometry(2.5, 1.55)
-  splashGeo.rotateX(-Math.PI / 2)
-  disposables.push(splashTex, splashGeo)
 
   const attachGroundShadow = (card, sx = 1.0, sz = 1.0, yOffset = 0.03) => {
     const m = new THREE.MeshBasicMaterial({
@@ -764,79 +743,19 @@ export function createBiomeWildlife(scene, renderer, disposables) {
   attachGroundShadow(forestSquirrel, 0.70, 0.54, -0.05)
   scene.add(forestSquirrel.root)
 
-  // --- BIOME 3: ENLARGED, HYPER-CLEAR OCEAN MARINE WILDLIFE ---
-  const createSplashRing = () => {
-    const mat = new THREE.MeshBasicMaterial({
-      map: splashTex,
-      transparent: true,
-      depthWrite: false,
-      opacity: 0.0,
-    })
-    const mesh = new THREE.Mesh(splashGeo, mat)
-    mesh.renderOrder = 18
-    scene.add(mesh)
-    disposables.push(mat)
-    return { mesh, mat }
-  }
-
-  const dolphinLead = createAnimalCard(
-    textures.dolphin,
-    'dolphin',
-    { height: 2.38, facing: -1, phase: 0.3, swayScale: 0.35, breatheAmp: 0.01, swimAmp: 0.14, swimFreq: 5.8, centerY: true, renderOrder: 16 },
-    disposables
-  )
-  scene.add(dolphinLead.root)
-  const splashLead = createSplashRing()
-
-  const dolphinPair = createAnimalCard(
-    textures.dolphin,
-    'dolphin',
-    { height: 1.92, facing: 1, phase: 1.9, swayScale: 0.35, breatheAmp: 0.01, swimAmp: 0.14, swimFreq: 6.2, centerY: true, renderOrder: 15 },
-    disposables
-  )
-  scene.add(dolphinPair.root)
-  const splashPair = createSplashRing()
-
-  const oceanTurtle = createAnimalCard(
-    textures.turtle,
-    'turtle',
-    { height: 1.58, facing: -1, phase: 0.8, swayScale: 0.55, breatheAmp: 0.014, swimAmp: 0.10, swimFreq: 3.4, centerY: true, renderOrder: 21 },
-    disposables
-  )
-  scene.add(oceanTurtle.root)
-
-  // School of 6 enlarged coastal dorado / emerald-gold ocean fish
-  const fishConfigs = [
-    { key: 'fish', height: 0.96, z: 2.85, yOff: -1.24, minX: -5.4, maxX: 5.4, speed: 0.96, phase: 0.2, jumpBias: 1.0 },
-    { key: 'fishGold', height: 0.92, z: 1.75, yOff: -1.16, minX: -5.0, maxX: 5.6, speed: 1.08, phase: 1.5, jumpBias: 0.0 },
-    { key: 'fish', height: 0.84, z: 2.35, yOff: -1.32, minX: -5.8, maxX: 4.9, speed: 0.88, phase: 2.8, jumpBias: 0.0 },
-    { key: 'fishGold', height: 0.94, z: -0.25, yOff: -1.14, minX: -5.2, maxX: 5.8, speed: 1.02, phase: 4.1, jumpBias: 1.0 },
-    { key: 'fish', height: 0.78, z: 0.95, yOff: -1.22, minX: -5.6, maxX: 4.8, speed: 1.18, phase: 5.3, jumpBias: 0.0 },
-    { key: 'fishGold', height: 0.82, z: -1.55, yOff: -1.18, minX: -5.8, maxX: 5.8, speed: 0.90, phase: 6.6, jumpBias: 0.0 },
-  ]
-  const oceanFish = fishConfigs.map((fc, idx) => {
-    const card = createAnimalCard(
-      textures[fc.key],
-      fc.key,
-      { height: fc.height, facing: -1, phase: fc.phase, swayScale: 0.28, breatheAmp: 0.01, swimAmp: 0.19, swimFreq: 9.2, centerY: true, renderOrder: 20 + idx },
-      disposables
-    )
-    scene.add(card.root)
-    return { ...fc, card }
-  })
+  // --- BIOME 3: REAL 3D ANIMATED MARINE ECOSYSTEM (Fishes, Sea Turtle & Dolphins) ---
+  const marine3D = createMarine3DEcosystem(scene, isHigh, disposables)
+  const fallbackCamPos = new THREE.Vector3(0.15, 4.0, 11.0)
 
   const meadowCards = [meadowStag, meadowFawn, meadowRabbit, meadowSquirrel, meadowFox]
   const forestCards = [forestPanda, forestStag, forestFawn, forestFox, forestRabbit, forestSquirrel]
-  const oceanCards = [dolphinLead, dolphinPair, oceanTurtle, ...oceanFish.map((f) => f.card)]
 
   const tintMeadow = new THREE.Color('#EFE5D2')
   const rimMeadow = new THREE.Color('#E5B85A')
   const tintForest = new THREE.Color('#A8CBB8')
   const rimForest = new THREE.Color('#42A880')
-  const tintOcean = new THREE.Color('#F2FAFA')
-  const rimOcean = new THREE.Color('#FFD98A')
 
-  const update = (t, weights, fogExp) => {
+  const update = (t, weights, fogExp, cameraPos = fallbackCamPos) => {
     const mVis = Math.min(1, weights.meadow * 1.18)
     const fVis = Math.min(1, weights.forest * 1.2)
     const oVis = Math.min(1, weights.ocean * 1.2)
@@ -976,103 +895,9 @@ export function createBiomeWildlife(scene, renderer, disposables) {
     })
 
     // ------------------------------------------------------------------------
-    // BIOME 3: ENLARGED DOLPHIN POD, BURST-GLIDE FISH SCHOOL & SEA TURTLE
+    // BIOME 3: REAL 3D SCHOOLING FISHES, SEA TURTLE & BREACHING DOLPHINS
     // ------------------------------------------------------------------------
-    if (oVis > 0.015) {
-      // Smooth aerodynamic leap arcing above ocean plane (y = -1.55) with frothy exit & entry rings
-      const updateDolphinArc = (card, splash, dir, startX, endX, zPos, period, phase, peakHeight) => {
-        const u = ((t + phase) % period) / period
-        const activeArc = u < 0.64
-        if (activeArc) {
-          const p = u / 0.64
-          const x = startX + (endX - startX) * p
-          const arcY = -2.25 + Math.sin(p * Math.PI) * peakHeight
-          const dy = Math.cos(p * Math.PI) * peakHeight
-          const pitch = Math.atan2(dy, Math.abs(endX - startX) * 0.68)
-          card.root.visible = true
-          card.root.position.set(x, arcY, zPos)
-          card.mesh.scale.x = orientScale('dolphin', dir)
-          // Nose tilts UP on launch and cleanly DOWN on re-entry for both directions
-          card.mesh.rotation.z = dir * pitch * 0.66
-
-          const nearExit = p < 0.24 ? 1 - p / 0.24 : 0
-          const nearSplashdown = p > 0.76 ? (p - 0.76) / 0.24 : 0
-          const splashLife = nearExit > 0 ? 1 - nearExit : nearSplashdown
-          const showSplash = nearExit > 0 || nearSplashdown > 0
-          splash.mesh.visible = showSplash
-          if (showSplash) {
-            const sx = nearExit > 0 ? startX + (endX - startX) * 0.14 : startX + (endX - startX) * 0.86
-            splash.mesh.position.set(sx, -1.51, zPos)
-            const ringScale = 0.55 + splashLife * 1.35
-            splash.mesh.scale.set(ringScale, ringScale, 1)
-            splash.mat.opacity = Math.sin(splashLife * Math.PI) * 0.90 * oVis
-          }
-        } else {
-          card.root.visible = false
-          splash.mesh.visible = false
-        }
-      }
-
-      updateDolphinArc(dolphinLead, splashLead, 1, -3.9, 2.7, 0.35, 4.6, 0.4, 2.68)
-      updateDolphinArc(dolphinPair, splashPair, -1, 4.4, -1.6, -2.15, 5.4, 2.6, 2.28)
-
-      // Sea Turtle gliding clearly above bottom frame with alternating flipper-stroke propulsion surges
-      const tCyc = (t * 0.065) % 1.0
-      const tDir = tCyc < 0.5 ? 1 : -1
-      const tHalf = tCyc < 0.5 ? tCyc * 2 : (tCyc - 0.5) * 2
-      // Gentle forward surge on each flipper stroke followed by slow effortless glide
-      const strokePhase = Math.sin(t * 2.1)
-      const strokeOffset = strokePhase * 0.014
-      const tx = tDir > 0
-        ? -4.8 + (tHalf + strokeOffset) * 9.6
-        : 4.8 - (tHalf + strokeOffset) * 9.6
-      const ty = -1.16 + Math.sin(t * 2.1) * 0.10
-      oceanTurtle.root.visible = true
-      oceanTurtle.root.position.set(tx, ty, 2.05)
-      oceanTurtle.mesh.scale.x = orientScale('turtle', tDir)
-      oceanTurtle.mesh.rotation.z = Math.cos(t * 2.1) * 0.09 * tDir
-      oceanTurtle.mat.uniforms.u_swimFreq.value = strokePhase > 0.2 ? 4.4 : 2.2
-
-      // Burst-and-glide swimming dorado school with occasional high crest skips
-      oceanFish.forEach((fc, idx) => {
-        const dir = idx % 2 === 0 ? 1 : -1
-        const baseProg = (t * fc.speed * 0.115 + fc.phase * 0.16) % 1.0
-        // Subtle burst-and-glide modulation: dart quickly then cruise
-        const burstWave = Math.sin(t * 2.6 + fc.phase)
-        const modulatedProg = baseProg + burstWave * 0.012
-        const x = dir > 0
-          ? fc.minX + (fc.maxX - fc.minX) * modulatedProg
-          : fc.maxX - (fc.maxX - fc.minX) * modulatedProg
-
-        const crestHop = fc.jumpBias > 0.5 && baseProg > 0.34 && baseProg < 0.62
-          ? Math.sin(((baseProg - 0.34) / 0.28) * Math.PI) * 0.62
-          : 0
-        const y = fc.yOff + Math.sin(t * 2.5 + fc.phase) * 0.08 + crestHop
-        fc.card.root.visible = true
-        fc.card.root.position.set(x, y, fc.z)
-        fc.card.mesh.scale.x = orientScale(fc.key, dir)
-        fc.card.mesh.rotation.z = crestHop > 0.02
-          ? Math.cos(((baseProg - 0.34) / 0.28) * Math.PI) * 0.30 * dir
-          : burstWave * 0.06 * dir
-        fc.card.mat.uniforms.u_swimFreq.value = burstWave > 0.2 ? 12.0 : 6.4
-      })
-    } else {
-      oceanCards.forEach((c) => {
-        c.root.visible = false
-      })
-      splashLead.mesh.visible = false
-      splashPair.mesh.visible = false
-    }
-
-    oceanCards.forEach((card) => {
-      card.mat.uniforms.u_opacity.value = oVis
-      card.mat.uniforms.u_time.value = t
-      card.mat.uniforms.u_tint.value.copy(tintOcean)
-      card.mat.uniforms.u_rimTint.value.copy(rimOcean)
-      card.mat.uniforms.u_rimStrength.value = 0.20
-      if (fogCol) card.mat.uniforms.u_fogColor.value.copy(fogCol)
-      card.mat.uniforms.u_fogDensity.value = fogDen * 0.60
-    })
+    marine3D.update(t, oVis, cameraPos, fogExp)
   }
 
   return { update }

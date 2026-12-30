@@ -1198,6 +1198,50 @@ const RADIAL_WATER_FRAG = `
     float horizonHaze = smoothstep(28.0, 76.0, vRadialDist);
     col = mix(col, vec3(0.014, 0.042, 0.058), horizonHaze * 0.72);
 
+    // Physically grounded foreground optical clarity: looking downward near the boat/shore reveals
+    // submerged 3D schooling fish & sea turtle through shimmering emerald Fresnel waves & foam
+    float nearClarity = smoothstep(23.0, 6.5, vRadialDist) * smoothstep(0.18, 0.62, NdotV);
+    float nearSurfaceAlpha = clamp(fresnel * 1.18 + 0.24 + totalFoam * 0.92 + length(glitter) * 0.45, 0.28, 0.98);
+    float surfAlpha = mix(1.0, nearSurfaceAlpha, nearClarity) * u_opacity;
+
+    gl_FragColor = vec4(col, surfAlpha);
+  }
+`
+
+const ABYSS_SEABED_VERT = `
+  varying vec3 vWorldPos;
+  void main() {
+    vec4 wp = modelMatrix * vec4(position, 1.0);
+    vWorldPos = wp.xyz;
+    gl_Position = projectionMatrix * viewMatrix * wp;
+  }
+`
+
+const ABYSS_SEABED_FRAG = `
+  uniform float u_opacity;
+  uniform float u_time;
+  varying vec3 vWorldPos;
+
+  float causticPattern(vec2 p, float t) {
+    float c1 = sin(p.x * 1.35 + t * 1.4 + sin(p.y * 1.1 - t * 0.9));
+    float c2 = sin(p.y * 1.55 - t * 1.1 + cos(p.x * 1.25 + t * 1.2));
+    float net = abs(c1 + c2);
+    return pow(clamp(1.0 - net * 0.48, 0.0, 1.0), 3.6);
+  }
+
+  void main() {
+    if (u_opacity <= 0.01) discard;
+    float dist = length(vWorldPos.xz - vec2(0.0, 2.0));
+    vec3 shallowFloor = vec3(0.012, 0.088, 0.095);
+    vec3 deepAbyss = vec3(0.002, 0.012, 0.024);
+    float depthMix = smoothstep(3.0, 22.0, dist);
+    vec3 col = mix(shallowFloor, deepAbyss, depthMix);
+
+    float cA = causticPattern(vWorldPos.xz * 0.85, u_time);
+    float cB = causticPattern(vWorldPos.xz * 1.45 + vec2(3.7, -2.1), u_time * 1.25);
+    float caustics = (cA * 0.65 + cB * 0.45) * smoothstep(20.0, 3.0, dist);
+    col += vec3(0.14, 0.36, 0.30) * caustics * 0.42;
+
     gl_FragColor = vec4(col, u_opacity);
   }
 `
@@ -1257,14 +1301,35 @@ export function createCoastalRadialOcean(scene, assets, isHigh, disposables) {
     fragmentShader: RADIAL_WATER_FRAG,
     uniforms: oceanUniforms,
     transparent: true,
-    depthWrite: true,
+    depthWrite: false,
     side: THREE.DoubleSide,
   })
   const oceanMesh = new THREE.Mesh(oceanGeo, oceanMat)
   oceanMesh.position.set(0, -1.55, 0)
+  oceanMesh.renderOrder = 8
   oceanMesh.visible = false
+
+  // Deep coastal optical seabed with animated underwater sun caustics below swimming 3D fish
+  const abyssGeo = new THREE.PlaneGeometry(90, 90, 1, 1)
+  abyssGeo.rotateX(-Math.PI / 2)
+  const abyssMat = new THREE.ShaderMaterial({
+    vertexShader: ABYSS_SEABED_VERT,
+    fragmentShader: ABYSS_SEABED_FRAG,
+    uniforms: {
+      u_opacity: oceanUniforms.u_opacity,
+      u_time: oceanUniforms.u_time,
+    },
+    transparent: true,
+    depthWrite: false,
+    side: THREE.FrontSide,
+  })
+  const abyssMesh = new THREE.Mesh(abyssGeo, abyssMat)
+  abyssMesh.position.set(0, -2.55, -14)
+  abyssMesh.renderOrder = 1
+  oceanMesh.add(abyssMesh)
+
   scene.add(oceanMesh)
-  disposables.push(oceanGeo, oceanMat)
+  disposables.push(oceanGeo, oceanMat, abyssGeo, abyssMat)
 
   return { oceanMesh, oceanUniforms }
 }

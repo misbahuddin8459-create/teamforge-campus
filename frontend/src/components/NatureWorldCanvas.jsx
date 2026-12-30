@@ -430,7 +430,7 @@ export function NatureWorldCanvas({
         forestSetup = buildEZNatureForest(scene, worldAssets, csm, sunDirUniform, fxHighInit, disposables)
         grassSetup = createLODInstancedMeadow(scene, sunDirUniform, sharedWindUniforms, disposables)
         oceanSetup = createCoastalRadialOcean(scene, worldAssets, fxHighInit, disposables)
-        wildlifeSetup = createBiomeWildlife(scene, renderer, disposables)
+        wildlifeSetup = createBiomeWildlife(scene, renderer, disposables, fxHighInit)
         rainSystem = createRainParticleSystem(scene, 1400, disposables)
 
         // Biome 2 Mist planes (sunk smoothly below terrain so there is zero horizontal seam)
@@ -822,7 +822,7 @@ export function NatureWorldCanvas({
         }
 
         if (wildlifeSetup) {
-          wildlifeSetup.update(t, weights, fogExp)
+          wildlifeSetup.update(t, weights, fogExp, camera.position)
         }
 
         mistMaterials.forEach((mm) => {
